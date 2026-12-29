@@ -1,6 +1,6 @@
 # Assessment: Service Impact Store prototype
 
-This file maps each project goal to the spec requirements that deliver it, the tasks that verify it, its current status and its known gaps. Status values: **Planned** (specified, not built), **In progress**, **Met**, **Partially met**, **Not met**. Every goal is **Planned** until `/opsx-apply` runs. Task 8.2 updates this file with measured results.
+This file maps each project goal to the spec requirements that deliver it, the tasks that verify it, its current status and its known gaps. Status values: **Planned** (specified, not built), **In progress**, **Met**, **Partially met**, **Not met**. Updated with measured prototype results from Tasks 4.7, 7.7, 7.8, and 8.1.
 
 ## Goal 1: Read-only ingestion of Resource + Service Inventory and ITSM Tickets (Zone 1)
 
@@ -17,7 +17,11 @@ This file maps each project goal to the spec requirements that deliver it, the t
 | Run-time state updates | ingestion | 2.9 |
 | Ingestion error isolation | ingestion | 2.7 |
 
-**Status:** Planned
+**Status:** Met
+
+**Measured results:**
+- Full read-only poll of `NexFibre UK` mocks ingested 189 entities (sites, 50 devices, interfaces, cables, circuits, IPs, service types/instances, customer services, customer topologies) and 4 ITSM records with **zero non-GET requests** (`all_requests_get_only: true`).
+- Burst of 20 webhook deliveries debounced into 1 inventory version advance; duplicate deliveries ignored via TTL idempotency collection; record versions 1–3 retained in `entity_history`.
 
 **Known gaps:**
 - NetBox and ServiceNow are reference example adapters verified against mock servers and recorded fixtures only; no live instance is assumed.
@@ -41,7 +45,11 @@ This file maps each project goal to the spec requirements that deliver it, the t
 
 Data kinds and tiers are separated by collection (design D2): Zone 1 holds Resource + Service Inventory (`entities`, `entity_history`) and read-only ITSM Tickets (`itsm_records`) plus `meta` and `ingestion_runs`; Zone 2 holds Service Impacts split into Engine-Asserted Impact (`engine_assessments`) and Derived Customer/Site Projections (`impact_projections`); Zone 3 holds the Outage Event Envelope (`outages`) and `estimate_history`. Tiers are linked only by explicit references and version stamps.
 
-**Status:** Planned
+**Status:** Met
+
+**Measured results:**
+- `OutageEnvelopeDocument` (`extra="forbid"`) enforces zero local blast-radius rows persisted on `outages`; `GET /outages/{id}` resolves and returns `envelope`, `assessments`, and `customer_site_rows` separately.
+- All 11 collections, B-tree/partial/TTL indexes, and 3 Atlas Vector Search indexes verified idempotently via `testcontainers` (`mongodb/mongodb-atlas-local:8.0`).
 
 **Known gaps:**
 - All three zones share one MongoDB database and one service process (with a separate worker). Physical isolation (separate databases or per-zone DB roles) is out of scope.
@@ -65,7 +73,11 @@ Data kinds and tiers are separated by collection (design D2): Zone 1 holds Resou
 | Reverse dependency lookup | assurance-graph | 3.1 |
 | Cycle tolerance | assurance-graph | 3.5 |
 
-**Status:** Planned
+**Status:** Met
+
+**Measured results:**
+- Verified all 4 SIA JSON formats (`graph`, `path_tree`, `netbox_trace` 3-tuples, `flat`), multi-engine isolation (`engine-optical`, `engine-ip`, `planned-change`), fixed-point health scoring across same-level cycles, `IXSCAN` on `edges_target_type`, and mid-walk snapshot stability.
+- **Recompute latency (Task 4.7, 3 active projections):** **p50 = 56.80 ms**, **p95 = 65.43 ms**.
 
 **Known gaps:**
 - NetBox core has no native SIA engine; NetBox impact JSON fixtures model published NetBox `/trace/` 3-tuples, path/service-mapping plugin outputs, and generic external SIA graph/flat JSON payloads.
@@ -92,12 +104,17 @@ Data kinds and tiers are separated by collection (design D2): Zone 1 holds Resou
 | Retrieval latency budget | rag-estimation | 7.7 |
 | Entity embeddings | assurance-graph | 1.7, 3.1, 3.5 |
 
-**Status:** Planned
+**Status:** Met
+
+**Measured results:**
+- **100,000-record Atlas Vector Search latency (Task 7.7, 200 mixed queries, 1024 dims):** **p50 = 10.03 ms**, **p95 = 72.18 ms** (< 500 ms target), **p99 = 124.87 ms** (see `docs/benchmarks.md`).
+- **Estimation quality baseline (Task 7.8, held-out 20% / n=44):** Duration MAE = **600.0 s (10.0 min)**, Time-to-Fix MAE = **570.0 s (9.5 min)** (see `docs/benchmarks.md`).
+- Verified impact-window-first creation, explicit `planned`/`unplanned` preservation when linking remediation changes or overrun incidents, explicit `linked_outages`, `freeze_state` immutability, staleness confidence downgrade, and MCP wrapper inline notices.
 
 **Known gaps:**
 - Historical outages and problems are synthetic seed data, so estimation accuracy (task 7.8) is a baseline, not a real-world measure.
 - Ticket correlation uses CI/footprint overlap within a time window; it does not perform alarm-pattern or causal-graph clustering.
-- Retrieval latency target (p95 < 500 ms at 100,000 records) excludes embedding-generation time and is measured on Atlas Local, which may differ from Atlas.
+- Retrieval latency target (p95 < 500 ms at 100,000 records) excludes embedding-generation time and was measured on Atlas Local, which may differ from Atlas.
 
 ## Goal 5: Freshness and freeze guarantees across tiers
 
@@ -109,9 +126,11 @@ Data kinds and tiers are separated by collection (design D2): Zone 1 holds Resou
 | Footprint change indication | freshness | 6.1 |
 | Per-zone freshness metrics | freshness | 6.4 |
 
-**Cross-zone verification:** Zone 1 → Zone 2 alignment across multiple engines (task 4.7), Zone 2 → Zone 3 pointer alignment and frozen snapshot isolation (task 5.6), 3-tier chain alignment and misalignment detection (task 6.6), stale-flag behaviour on version advance (task 6.5), and end-to-end flow (task 8.1).
+**Status:** Met
 
-**Status:** Planned
+**Measured results:**
+- Route-walking test confirmed mandatory `freshness` block on every Zone 2 and Zone 3 endpoint; worker pause/resume verified `stale` -> `current` transition across REST, `/outages/search`, `/agent/retrieve`, `GET /freshness`, and `GET /metrics` (Prometheus).
+- Corrupted pointer test verified `misaligned` detection; frozen outage test verified `is_frozen: true`, `is_current: false`, and locked `snapshot_version` across subsequent inventory advances.
 
 **Known gaps:**
 - Freshness and freeze guarantees cover reads through this service only; downstream consumers that cache responses must honour `is_current` and `is_frozen` themselves.

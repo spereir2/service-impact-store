@@ -1,0 +1,65 @@
+[project]
+name = "service-impact-store"
+version = "0.1.0"
+description = "Prototype telecom Service Impact Store: three-zone MongoDB assurance graph, multi-engine SIA projections, outage event envelopes, freshness guarantees, and RAG estimation."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "httpx>=0.28.0",
+    "numpy>=2.0.0",
+    "prometheus-client>=0.21.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "pymongo>=4.11.0",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[project.optional-dependencies]
+voyage = ["voyageai>=0.3.0"]
+local-embed = ["sentence-transformers>=3.0.0"]
+mcp = ["mcp>=1.2.0"]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.14.0",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "ruff>=0.9.0",
+    "testcontainers>=4.9.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sis"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Header"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["sis"]
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = ["pymongo.*", "bson.*", "testcontainers.*", "voyageai.*", "sentence_transformers.*", "mcp.*"]
+ignore_missing_imports = true

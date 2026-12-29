@@ -1,33 +1,70 @@
 # Service Impact Store
 
-Prototype telecom service impact store (NetBox + ServiceNow → MongoDB assurance graph → impact, outage events, freshness, RAG estimates).
+Prototype telecom Service Impact Store built on MongoDB Atlas Local (`mongodb/mongodb-atlas-local:8.0`), FastAPI, and PyMongo async (`AsyncMongoClient`).
 
-**Status:** planning only. No application code yet. The change `add-service-impact-store` holds the proposal, six capability specs, design, tasks and `assessment.md` under `openspec/changes/add-service-impact-store/`.
+Joins **three kinds of data** — **Resource + Service Inventory** (NetBox + ServiceNow CMDB in this example), **Service Impacts** (structured JSON from one or more external SIA engines), and **Incidents / Change Request Tickets** (ServiceNow ITSM in this example) — into a version-stamped, read-optimised MongoDB assurance and correlation store (cache) without becoming a domain-truth generator.
 
-## Review the plan
+## Architecture
 
-Start with `openspec/changes/add-service-impact-store/`:
-`proposal.md` → `specs/*/spec.md` → `design.md` → `tasks.md` → `assessment.md`
+| Zone | Tier / Collections | Role |
+|---|---|---|
+| **Zone 1** | `entities`, `entity_history`, `itsm_records`, `meta`, `ingestion_runs` | Read-only ingestion of Resource + Service Inventory (four-level assurance graph: `resource → network_service → customer_service → customer_topology` with site/customer metadata and typed `impacting`/`informational` edges) and read-only ITSM tickets, advancing a monotonic global `inventory_version`. |
+| **Zone 2 — Tier A** | `engine_assessments` | Per-engine SIA assertions keyed by `(engine_id, assessment_id)` supporting `graph`, `path_tree`, `netbox_trace` (3-tuple segments), and `flat` JSON formats, with independent clearance and TTL expiry. |
+| **Zone 2 — Tier B** | `impact_projections` | Derived upward-BFS blast radius (`entities`, `customer_site_rows`, `informational_exposure`, redundancy-aware health scores, impact paths), stamped with `inventory_version` and superseding independently on topology/failover changes. |
+| **Zone 3** | `outages`, `estimate_history` | First-class **Outage Event Envelope** (`kind: planned\|unplanned`, `lifecycle_state`, `freeze_state`, `ticket_links[]`, `linked_outages[]`, `assessment_refs`, `projection_refs`, attributed `root_cause`, `timeline`) — never persists locally computed blast-radius rows. Includes RAG duration and time-to-fix estimation with staleness-aware confidence. |
 
-## Set up on an Ubuntu server
+Every Zone 2 and Zone 3 response carries a mandatory `freshness` block (`current`, `stale`, `misaligned`, or `frozen` snapshot) evaluated against the live Zone 1 inventory version at read time.
+
+## Quick Start (Docker Compose)
+
+Prerequisites: Docker (with Compose v2) and [`uv`](https://docs.astral.sh/uv/) (Python 3.12).
 
 ```bash
-# Node.js 20+ (for the OpenSpec CLI)
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt-get install -y nodejs git
-
-# Tooling
-sudo npm install -g @fission-ai/openspec
-
-# Needed later by the implementation (design D1, D2)
-sudo apt-get install -y docker.io docker-compose-v2
-curl -LsSf https://astral.sh/uv/install.sh | sh
-
 git clone https://github.com/<your-user>/service-impact-store.git
 cd service-impact-store
-openspec validate add-service-impact-store --strict
+
+# Start MongoDB Atlas Local, mock NetBox & ServiceNow servers, FastAPI API, and worker
+docker compose up -d --build --wait
+
+# Install local Python dependencies and run the end-to-end demo scenario
+uv sync
+uv run python scripts/demo_e2e.py http://localhost:8000
 ```
 
-## Implement
+Services exposed locally:
+- **Service Impact Store API:** `http://localhost:8000` (OpenAPI docs at `/docs`)
+- **NetBox Mock (`NexFibre UK`):** `http://localhost:8001`
+- **ServiceNow Mock:** `http://localhost:8002`
+- **MongoDB Atlas Local:** `mongodb://localhost:27017/?directConnection=true`
 
-Open the repo in Antigravity and run `/opsx-apply` to work through `tasks.md`. Implementation will add the Python service, `docker-compose.yml` (MongoDB Atlas Local) and mock NetBox/ServiceNow servers, after which `docker compose up` will start the stack.
+## Key API Endpoints
+
+- **Zone 1:** `GET /entities/{id}?at_version=`, `GET /entities/{id}/dependants?type=`, `POST /entities/search`, `POST /ingestion/poll`, `POST /webhooks/netbox`, `POST /webhooks/servicenow`
+- **Zone 2:** `POST /sia/assessments`, `GET /assessments`, `GET /assessments/{id}`, `GET /projections`, `GET /projections/{id}`
+- **Zone 3:** `GET /outages`, `GET /outages/{id}?include_projections=true`, `POST /outages/{id}/tickets`, `POST /outages/{id}/link`, `POST /outages/{id}/freeze`, `POST /outages/search`, `GET /outages/{id}/estimates`
+- **Agent & Observability:** `POST /agent/retrieve`, `GET /freshness`, `GET /metrics` (Prometheus)
+
+## Tests, Static Checks & Benchmarks
+
+```bash
+# Lint and strict type check
+uv run ruff check
+uv run mypy src
+
+# Full test suite (starts an Atlas Local container via testcontainers, or reuse Compose MongoDB)
+SIS_TEST_MONGO_URI="mongodb://localhost:27017/?directConnection=true" uv run pytest
+
+# 100,000-record Atlas Vector Search latency benchmark (target: p95 < 500 ms)
+uv run python tests/bench/retrieval_bench.py
+```
+
+Latest measured prototype baselines (see `docs/benchmarks.md`):
+- **Zone 2 recompute latency:** `p50 = 56.80 ms`, `p95 = 65.43 ms`
+- **100k-record `$vectorSearch` latency:** `p50 = 10.03 ms`, `p95 = 72.18 ms`, `p99 = 124.87 ms`
+- **Synthetic RAG MAE baseline:** Duration `600.0 s`, Time-to-Fix `570.0 s`
+
+## Documentation & Specifications
+
+- **Main OpenSpec specifications:** `openspec/specs/` (`ingestion`, `assurance-graph`, `impact-propagation`, `outage-events`, `freshness`, `rag-estimation`) — validate with `openspec validate --specs --strict`.
+- **Archived change & goal assessment:** `openspec/changes/archive/2026-12-30-add-service-impact-store/` (including `proposal.md`, `design.md`, `tasks.md`, and `assessment.md`).
+- **Component docs:** `docs/data-model.md`, `docs/ingestion.md`, `docs/assurance-graph.md`, `docs/impact.md`, `docs/outages.md`, `docs/freshness.md`, `docs/rag-estimation.md`, `docs/benchmarks.md`.
