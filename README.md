@@ -67,4 +67,4 @@ Latest measured prototype baselines (see `docs/benchmarks.md`):
 
 - **Main OpenSpec specifications:** `openspec/specs/` (`ingestion`, `assurance-graph`, `impact-propagation`, `outage-events`, `freshness`, `rag-estimation`) — validate with `openspec validate --specs --strict`.
 - **Archived change & goal assessment:** `openspec/changes/archive/2026-12-30-add-service-impact-store/` (including `proposal.md`, `design.md`, `tasks.md`, and `assessment.md`).
-- **Component docs:** `docs/data-model.md`, `docs/ingestion.md`, `docs/assurance-graph.md`, `docs/impact.md`, `docs/outages.md`, `docs/freshness.md`, `docs/rag-estimation.md`, `docs/benchmarks.md`.
+- **Architecture & component docs:** `docs/architecture.md` (components & connectors, module relationships, data model, and lifecycle Mermaid diagrams), `docs/data-model.md`, `docs/ingestion.md`, `docs/assurance-graph.md`, `docs/impact.md`, `docs/outages.md`, `docs/freshness.md`, `docs/rag-estimation.md`, `docs/benchmarks.md`.
