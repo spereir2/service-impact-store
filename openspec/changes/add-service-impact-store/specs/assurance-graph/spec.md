@@ -2,27 +2,27 @@
 
 ## Purpose
 
-Defines the four-level assurance graph (Resource → Network Service → Customer Service → Customer Topology) as denormalised, versioned entity records. Each record holds typed dependency edges and vector embeddings, so that impact can be traversed and AI agents can retrieve records by meaning.
+Defines the four-level assurance graph (Resource → Network Service → Customer Service → Customer Topology) as denormalised, versioned entity records carrying customer/site metadata, typed dependency edges, and vector embeddings for traversal and semantic retrieval.
 
 ## ADDED Requirements
 
 ### Requirement: Four-level hierarchy
-Every assurance-graph entity MUST be assigned exactly one level: `resource`, `network_service`, `customer_service` or `customer_topology`. Each entity also carries a finer-grained `kind` (for example, `device`, `circuit`, `l3vpn` or `site`).
+Every assurance-graph entity MUST be assigned exactly one level: `resource`, `network_service`, `customer_service` or `customer_topology`. Each entity also carries a finer-grained `kind` (for example, `device`, `circuit`, `l3vpn` or `site`) and site/customer metadata where applicable.
 
 #### Scenario: Ingested device is a resource
 - **WHEN** a NetBox device is ingested
-- **THEN** its entity record has level `resource` and kind `device`
+- **THEN** its entity record has level `resource` and kind `device`, with its site identifier recorded in attributes
 
 #### Scenario: Unknown level is rejected
 - **WHEN** an entity is written whose level is not one of the four allowed values
 - **THEN** the write is rejected with a validation error, and no record is created
 
 ### Requirement: One denormalised record per entity
-The system SHALL store each entity as a single record. The record holds the entity's identity, level, kind, source references, design-time attributes, run-time state, edges, version metadata and embedding. A consumer MUST be able to read the full current view of an entity in one lookup.
+The system SHALL store each entity as a single record holding identity, level, kind, source references, customer/site and design-time attributes, run-time state, edges, version metadata and embedding. A consumer MUST be able to read the full current view of an entity in one lookup.
 
 #### Scenario: Single-read entity view
 - **WHEN** a client requests an entity by its identifier
-- **THEN** the response includes the entity's attributes, current run-time state, all its edges and its version metadata, without the client making any further request
+- **THEN** the response includes the entity's attributes, customer/site metadata, current run-time state, all its edges and its version metadata, without the client making any further request
 
 ### Requirement: Typed dependency edges
 Each entity record MUST hold its design-time dependencies as an array of edges. Each edge states the target entity identifier, a relation name (for example, `depends_on`, `realised_by` or `protects`) and a type of exactly `impacting` or `informational`. An edge without a valid type MUST be rejected.
@@ -71,7 +71,7 @@ The system SHALL accept cycles among same-level entities. Any traversal MUST ter
 - **THEN** the traversal completes, and each entity appears at most once in its result
 
 ### Requirement: Entity embeddings
-Each entity record MUST carry a vector embedding generated from a defined textual summary of the entity (its level, kind, name, key attributes and immediate neighbours). The embedding MUST be searchable through vector search, with filters on level, kind and source.
+Each entity record MUST carry a vector embedding generated from a defined textual summary of the entity (its level, kind, name, key attributes including site/customer, and immediate neighbours). The embedding MUST be searchable through vector search, with filters on level, kind and source.
 
 #### Scenario: Semantic lookup filtered by level
 - **WHEN** an agent runs a vector search for "Manchester enterprise VPN customers" filtered to level `customer_service`

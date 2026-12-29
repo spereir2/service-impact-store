@@ -12,12 +12,12 @@ Start with `openspec/changes/add-service-impact-store/`:
 ## Set up on an Ubuntu server
 
 ```bash
-# Node.js 20+ (for the OpenSpec CLI and Claude Code)
+# Node.js 20+ (for the OpenSpec CLI)
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt-get install -y nodejs git
 
 # Tooling
-sudo npm install -g @fission-ai/openspec @anthropic-ai/claude-code
+sudo npm install -g @fission-ai/openspec
 
 # Needed later by the implementation (design D1, D2)
 sudo apt-get install -y docker.io docker-compose-v2
@@ -30,4 +30,4 @@ openspec validate add-service-impact-store --strict
 
 ## Implement
 
-Run `claude` in the repo, then `/opsx:apply` to work through `tasks.md`. Implementation will add the Python service, `docker-compose.yml` (MongoDB Atlas Local) and mock NetBox/ServiceNow servers, after which `docker compose up` will start the stack.
+Open the repo in Antigravity and run `/opsx-apply` to work through `tasks.md`. Implementation will add the Python service, `docker-compose.yml` (MongoDB Atlas Local) and mock NetBox/ServiceNow servers, after which `docker compose up` will start the stack.

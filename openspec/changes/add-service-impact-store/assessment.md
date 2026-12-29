@@ -1,14 +1,14 @@
 # Assessment: Service Impact Store prototype
 
-This file maps each project goal to the spec requirements that deliver it, the tasks that verify it, its current status and its known gaps. Status values: **Planned** (specified, not built), **In progress**, **Met**, **Partially met**, **Not met**. Every goal is **Planned** until `/opsx:apply` runs. Task 8.2 updates this file with measured results.
+This file maps each project goal to the spec requirements that deliver it, the tasks that verify it, its current status and its known gaps. Status values: **Planned** (specified, not built), **In progress**, **Met**, **Partially met**, **Not met**. Every goal is **Planned** until `/opsx-apply` runs. Task 8.2 updates this file with measured results.
 
-## Goal 1: NetBox and ServiceNow ingestion
+## Goal 1: Read-only ingestion of Resource + Service Inventory and ITSM Tickets (Zone 1)
 
 | Spec requirement | Spec | Verifying tasks |
 |---|---|---|
 | Read-only source access | ingestion | 2.2, 2.10, 8.1 |
 | NetBox entity coverage | ingestion | 2.3, 2.5 |
-| ServiceNow entity coverage | ingestion | 2.4 |
+| ServiceNow entity and ticket coverage | ingestion | 2.4 |
 | Service type and instance ingestion | ingestion | 2.5 |
 | Cross-source entity reconciliation | ingestion | 2.6 |
 | Polling and webhook ingestion modes | ingestion | 2.3, 2.4, 2.8 |
@@ -20,12 +20,12 @@ This file maps each project goal to the spec requirements that deliver it, the t
 **Status:** Planned
 
 **Known gaps:**
-- Ingestion is verified against mock servers and recorded fixtures only; no live NetBox or ServiceNow instance is assumed.
-- The correlation key (serial number, then hostname) and the CI-class-to-level mapping are defaults that need tuning for real data.
-- NetBox "services" coverage depends on whether the target instance uses core `ipam/services` or a service-modelling plugin.
-- No ServiceNow alarm or event-management (`em_event`) ingestion. Alarms arrive as run-time state through NetBox or ServiceNow CI updates only.
+- NetBox and ServiceNow are reference example adapters verified against mock servers and recorded fixtures only; no live instance is assumed.
+- The correlation key (serial number, then hostname) and CI-class-to-level mapping are defaults requiring tuning for real data.
+- NetBox "services" coverage depends on whether the target instance uses core `ipam/services`, Custom Objects, or a service-modelling plugin.
+- No ServiceNow event-management (`em_event`) alarm ingestion; alarms arrive as run-time state through inventory/CI updates only.
 
-## Goal 2: Three-zone separation
+## Goal 2: Three-zone and three-tier separation (without becoming a domain-truth generator)
 
 | Spec requirement | Spec | Verifying tasks |
 |---|---|---|
@@ -33,28 +33,33 @@ This file maps each project goal to the spec requirements that deliver it, the t
 | One denormalised record per entity | assurance-graph | 1.8, 3.5 |
 | Typed dependency edges | assurance-graph | 1.4 |
 | Point-in-time graph read | assurance-graph | 3.2 |
-| Inventory version stamping of Zone 2 | impact-propagation | 4.4, 4.7 |
-| Version stamp carry-through | outage-events | 5.5, 5.7 |
+| Separation of engine-asserted impact and derived customer/site projections | impact-propagation | 1.4, 4.2, 4.3, 4.6 |
+| Inventory version stamping of Zone 2 | impact-propagation | 4.5, 4.7 |
+| Outage record as event envelope | outage-events | 1.4, 5.1, 5.5 |
+| Version pointer carry-through | outage-events | 5.4, 5.6 |
 | Estimate versioning | rag-estimation | 7.5 |
 
-Zones are separated by collection: Zone 1 is `entities`, `entity_history`, `itsm_records` and `meta`; Zone 2 is `sia_results` and `impacts`; Zone 3 is `events` and `estimate_history`. They are linked only by version stamps and references (design D2).
+Data kinds and tiers are separated by collection (design D2): Zone 1 holds Resource + Service Inventory (`entities`, `entity_history`) and read-only ITSM Tickets (`itsm_records`) plus `meta` and `ingestion_runs`; Zone 2 holds Service Impacts split into Engine-Asserted Impact (`engine_assessments`) and Derived Customer/Site Projections (`impact_projections`); Zone 3 holds the Outage Event Envelope (`outages`) and `estimate_history`. Tiers are linked only by explicit references and version stamps.
 
 **Status:** Planned
 
 **Known gaps:**
-- All three zones share one MongoDB database and one service process (with a separate worker). Physical isolation, such as separate databases or access roles per zone, is not provided.
-- A single global inventory version covers all Zone 1 changes (design D4). This is conservative and causes extra staleness from unrelated changes; the `footprint_changed` indicator mitigates it but does not remove it.
+- All three zones share one MongoDB database and one service process (with a separate worker). Physical isolation (separate databases or per-zone DB roles) is out of scope.
+- A single global inventory version covers all Zone 1 changes (design D4); `footprint_changed` mitigates unrelated churn noise without eliminating it.
+- Read-time joining of `outages` with referenced `impact_projections` adds bounded lookups per read (acceptable at prototype scale).
 
-## Goal 3: Flattened-SIA topology traversal
+## Goal 3: Structured multi-engine SIA intake and customer/site projection
 
 | Spec requirement | Spec | Verifying tasks |
 |---|---|---|
-| Flattened SIA result intake | impact-propagation | 4.1 |
-| Upward propagation along impacting edges only | impact-propagation | 4.2 |
-| Impact path explanation | impact-propagation | 4.2 |
-| Health scoring | impact-propagation | 4.3 |
-| Recompute on topology or state change | impact-propagation | 4.5, 4.7 |
-| Impact clearance | impact-propagation | 4.6 |
+| Structured multi-engine SIA assessment intake | impact-propagation | 4.1, 4.2 |
+| Separation of engine-asserted impact and derived customer/site projections | impact-propagation | 4.2, 4.3 |
+| Upward propagation along impacting edges only | impact-propagation | 4.3 |
+| Impact path explanation | impact-propagation | 4.3 |
+| Health scoring | impact-propagation | 4.4 |
+| Planned maintenance impact assessment | impact-propagation | 4.6, 5.2 |
+| Recompute on topology or state change | impact-propagation | 4.6, 4.7 |
+| Independent clearance and expiry | impact-propagation | 4.6 |
 | Edge type follows run-time role | assurance-graph | 3.3 |
 | Level-consistent edge direction | assurance-graph | 1.4 |
 | Reverse dependency lookup | assurance-graph | 3.1 |
@@ -63,20 +68,22 @@ Zones are separated by collection: Zone 1 is `entities`, `entity_history`, `itsm
 **Status:** Planned
 
 **Known gaps:**
-- Application-side BFS is benchmarked at fixture scale only. Very wide fan-out (one resource feeding thousands of services) is not performance-tested.
-- The health-score weights are heuristic defaults, not calibrated against operational data.
-- SIA itself is out of scope, so input quality is assumed.
+- NetBox core has no native SIA engine; NetBox impact JSON fixtures model published NetBox `/trace/` 3-tuples, path/service-mapping plugin outputs, and generic external SIA graph/flat JSON payloads.
+- Application-side BFS is benchmarked at fixture scale only; very wide fan-out (one resource feeding thousands of customer services) is not performance-tested.
+- Health-score weights are heuristic defaults, not calibrated against live operational data.
+- External SIA accuracy is out of scope; multi-engine disagreements are surfaced side by side rather than merged via consensus voting.
 
-## Goal 4: Outage events with RAG estimates
+## Goal 4: Outage event envelopes with RAG estimates
 
 | Spec requirement | Spec | Verifying tasks |
 |---|---|---|
-| Unplanned outage events from incidents | outage-events | 5.1 |
-| Planned outage events from change requests | outage-events | 5.2 |
-| Root cause statement | outage-events | 5.3 |
-| Event lifecycle updates | outage-events | 5.4 |
-| Event status model | outage-events | 5.4 |
-| Consumer and RAG-ready event shape | outage-events | 5.6 |
+| Outage record as event envelope | outage-events | 5.1, 5.5 |
+| Impact-window-first outage creation | outage-events | 5.2, 8.1 |
+| Explicit planned vs. unplanned semantics | outage-events | 5.2, 8.1 |
+| Explicit ticket-to-outage intake and multi-ticket linking | outage-events | 5.2, 5.5, 8.1 |
+| Root cause attribution | outage-events | 5.3 |
+| Event lifecycle and freeze state | outage-events | 5.4, 5.6, 8.1 |
+| Consumer and RAG-ready outage shape | outage-events | 5.5 |
 | Outage duration estimate | rag-estimation | 7.2 |
 | Time-to-fix estimate | rag-estimation | 7.3 |
 | Recompute on lifecycle progress | rag-estimation | 7.5 |
@@ -89,24 +96,24 @@ Zones are separated by collection: Zone 1 is `entities`, `entity_history`, `itsm
 
 **Known gaps:**
 - Historical outages and problems are synthetic seed data, so estimation accuracy (task 7.8) is a baseline, not a real-world measure.
-- Incident correlation uses CI overlap within a time window. It does not use alarm-pattern or temporal-causal matching.
-- The retrieval latency target (p95 < 500 ms at 100,000 records) excludes embedding-generation time, and is measured on Atlas Local, which may differ from Atlas.
+- Ticket correlation uses CI/footprint overlap within a time window; it does not perform alarm-pattern or causal-graph clustering.
+- Retrieval latency target (p95 < 500 ms at 100,000 records) excludes embedding-generation time and is measured on Atlas Local, which may differ from Atlas.
 
-## Goal 5: Freshness metrics
+## Goal 5: Freshness and freeze guarantees across tiers
 
 | Spec requirement | Spec | Verifying tasks |
 |---|---|---|
-| Read-time version comparison | freshness | 6.1, 6.2 |
-| Freshness status values | freshness | 6.1 |
+| Read-time version comparison across tiers | freshness | 6.1, 6.2 |
+| Freshness status values and frozen snapshots | freshness | 6.1, 6.6 |
 | Non-current data is never served as current | freshness | 6.2, 6.3, 6.5 |
 | Footprint change indication | freshness | 6.1 |
 | Per-zone freshness metrics | freshness | 6.4 |
 
-**Cross-zone verification:** version-stamp alignment from Zone 1 to Zone 2 (task 4.7), from Zone 2 to Zone 3 (task 5.7), and across all three zones (task 6.6); stale-flag behaviour when the inventory version moves (task 6.5); end-to-end flow (task 8.1).
+**Cross-zone verification:** Zone 1 → Zone 2 alignment across multiple engines (task 4.7), Zone 2 → Zone 3 pointer alignment and frozen snapshot isolation (task 5.6), 3-tier chain alignment and misalignment detection (task 6.6), stale-flag behaviour on version advance (task 6.5), and end-to-end flow (task 8.1).
 
 **Status:** Planned
 
 **Known gaps:**
-- The freshness guarantee covers reads through this service only. Consumers that cache responses must honour `is_current` themselves.
-- Staleness is version-based, not semantic. A `stale` item whose footprint is unchanged (`footprint_changed: false`) may still be accurate, but it is flagged anyway.
-- There is no alerting on freshness metrics; Prometheus gauges are exposed, but alert rules are out of scope.
+- Freshness and freeze guarantees cover reads through this service only; downstream consumers that cache responses must honour `is_current` and `is_frozen` themselves.
+- Staleness is version-based, not semantic; a `stale` projection with `footprint_changed: false` may still match current reality, yet is flagged.
+- Prometheus gauges are exposed per zone/tier, but alerting rules are out of scope.

@@ -2,78 +2,77 @@
 
 ## Purpose
 
-Guarantees that no impact result, health score or outage event is presented as current when it was computed against an outdated Zone 1 topology. Every read compares version stamps against the live inventory version, and per-zone freshness metrics are exposed.
+Guarantees that no Zone 2 engine assessment, derived customer/site projection, Zone 3 outage envelope, or RAG estimate is served as current when computed against an outdated Zone 1 topology, while clearly distinguishing frozen historical snapshots and exposing per-zone freshness metrics.
 
 ## ADDED Requirements
 
-### Requirement: Read-time version comparison
-On every read of a Zone 2 impact result, a health score or a Zone 3 outage event, through any channel (REST API, agent tool or RAG retrieval), the system MUST compare the item's stamped inventory version with the live Zone 1 inventory version as it stands at the time of the read.
+### Requirement: Read-time version comparison across tiers
+On every read of a Zone 2 engine assessment, derived customer/site projection, Zone 3 outage envelope, or estimate through any channel (REST API, agent tool, or RAG retrieval), the system MUST compare stamped inventory versions across the derivation chain against the live Zone 1 inventory version at read time.
 
 #### Scenario: Comparison happens on API read
-- **WHEN** a client reads impact result I through the REST API
-- **THEN** the response includes `freshness.stamped_version`, `freshness.live_version` and `freshness.status`
+- **WHEN** a client reads projection P or outage O through the REST API
+- **THEN** the response includes `freshness.stamped_version`, `freshness.live_version`, `freshness.status`, and per-engine freshness details when multiple engines are referenced
 
 #### Scenario: Comparison happens on RAG retrieval
-- **WHEN** an outage event is returned as a RAG retrieval hit
+- **WHEN** an outage envelope is returned as a RAG retrieval hit
 - **THEN** that hit carries the same `freshness` block that an API read would return
 
-### Requirement: Freshness status values
-The system MUST give each read item exactly one freshness status:
-- `current`: the stamped version equals the live version, and the chain is aligned.
-- `stale`: the stamped version is lower than the live version.
-- `misaligned`: the version stamps in one item's derivation chain disagree, or the stamped version is higher than the live version.
+### Requirement: Freshness status values and frozen snapshots
+The system MUST assign every live read item a freshness status of `current` (stamped equals live and chain aligned), `stale` (stamped below live), or `misaligned` (chain stamps disagree across assessment → projection → outage pointer → estimate, or stamped exceeds live). For `frozen` outage envelopes, the freshness block MUST set `is_frozen: true` and report the locked `snapshot_version` without misrepresenting the snapshot as live current impact.
 
 #### Scenario: Current item
-- **WHEN** an impact result stamped 42 is read while the live version is 42
-- **THEN** its freshness status is `current`
+- **WHEN** a projection stamped 42 is read while the live version is 42 and its referenced assessment is aligned
+- **THEN** its freshness status is `current` and `is_current` is `true`
 
 #### Scenario: Stale item after the inventory moves
-- **WHEN** an impact result stamped 42 is read after an ingestion run has advanced the live version to 43
-- **THEN** its freshness status is `stale`, with `version_lag: 1`
+- **WHEN** a projection stamped 42 is read after an ingestion run advances live inventory to 43
+- **THEN** its freshness status is `stale`, `is_current` is `false`, and `version_lag` is 1
 
-#### Scenario: Misaligned chain
-- **WHEN** an outage event stamped 43 references an impact result stamped 42
-- **THEN** the event's freshness status is `misaligned`, and the response names both stamps
+#### Scenario: Misaligned chain across tiers
+- **WHEN** an unfrozen outage envelope points to projection P (stamped 42) while its stored pointer stamp or estimate stamp records 43
+- **THEN** the outage's freshness status is `misaligned`, and the response identifies the conflicting stamps
+
+#### Scenario: Frozen outage reports snapshot metadata
+- **WHEN** a frozen outage locked at snapshot version 42 is read while live inventory is 50
+- **THEN** the freshness block sets `is_frozen: true`, `is_current: false`, `snapshot_version: 42`, and `live_version: 50` with a notice that the record is a frozen historical snapshot
 
 ### Requirement: Non-current data is never served as current
-When the freshness status is `stale` or `misaligned`, the response MUST set `freshness.is_current: false` and include a human-readable warning. Every channel MUST NOT present that item's blast radius or health score as current. Agent and RAG outputs MUST carry the warning in the retrieved text itself, not only in metadata.
+When an item is `stale`, `misaligned`, or `frozen`, the response MUST set `freshness.is_current: false` and include a human-readable notice or warning. Every channel MUST NOT present non-current blast radius or health scores as live current state. Agent and RAG outputs MUST prepend the notice to the retrieved text itself.
 
-#### Scenario: Stale blast radius flagged in the API
-- **WHEN** a client reads an outage event whose stamp is 2 versions behind live
-- **THEN** the response has `is_current: false` and a warning that the affected-services list was computed against inventory version N-2
+#### Scenario: Stale projection flagged in the API
+- **WHEN** a client reads an unfrozen outage whose referenced projection is 2 versions behind live
+- **THEN** the response has `is_current: false` and a warning that the derived customer/site projection was computed against inventory version N-2
 
 #### Scenario: Stale context flagged for an agent
-- **WHEN** an agent retrieval tool returns a stale outage event as context
-- **THEN** the returned text begins with a staleness notice that states the stamped and live versions
+- **WHEN** an agent retrieval tool returns a stale outage as context
+- **THEN** the returned text begins with a staleness notice stating the stamped and live versions
 
 #### Scenario: Consumer filter for current-only data
-- **WHEN** a client requests events with `require_current=true`
-- **THEN** events whose freshness status is not `current` are excluded from the results, and the response reports how many were excluded
+- **WHEN** a client requests outages with `require_current=true`
+- **THEN** outages whose freshness status is not `current` (including `stale`, `misaligned`, and `frozen`) are excluded, and the response reports how many were excluded
 
 ### Requirement: Footprint change indication
-For a `stale` item, the system SHALL report whether any entity in the item's impact footprint (the entities on its impact paths, plus its informational exposure) has changed since the stamped version.
+For a `stale` assessment, projection, or unfrozen outage, the system SHALL report whether any entity in its impact footprint (entities on its impact paths plus informational exposure) has changed since the stamped version.
 
 #### Scenario: Unrelated change
-- **WHEN** an impact result stamped 42 is read at live version 43, and no entity in its footprint changed at version 43
+- **WHEN** a projection stamped 42 is read at live version 43, and no entity in its footprint changed at version 43
 - **THEN** the status is `stale` with `footprint_changed: false`
 
 #### Scenario: Footprint changed
-- **WHEN** an entity on the result's impact path changed at version 43
+- **WHEN** an entity on the projection's impact path changed at version 43
 - **THEN** the status is `stale` with `footprint_changed: true`
 
 ### Requirement: Per-zone freshness metrics
-The system SHALL expose a freshness metric for each zone:
-- Zone 1: the live version and the time since the last successful ingestion run, per source.
-- Zones 2 and 3: the count of open items by freshness status, the maximum and mean version lag, and the age of the oldest non-current open item.
+The system SHALL expose freshness metrics per zone: Zone 1 (live version and age since last successful ingestion run per source); Zone 2 (counts by freshness status, max and mean version lag, and oldest non-current age for active engine assessments and derived projections); Zone 3 (same metrics for open unfrozen outages, plus frozen count).
 
 #### Scenario: Metrics endpoint
 - **WHEN** a client requests the freshness metrics
-- **THEN** the response contains a `zone1`, a `zone2` and a `zone3` section with the fields above, and the time at which the metrics were computed
+- **THEN** the response contains `zone1`, `zone2` (covering assessments and projections), and `zone3` (covering unfrozen and frozen outages), plus the computation timestamp
 
 #### Scenario: Metrics reflect a version advance
-- **WHEN** the live version advances while two open impact results are still stamped at the previous version
-- **THEN** the Zone 2 metrics report at least 2 items as `stale`, with a maximum version lag of at least 1, until the results are recomputed
+- **WHEN** the live version advances while two active projections are still stamped at the previous version
+- **THEN** the Zone 2 metrics report at least 2 projections as `stale` with a maximum version lag of at least 1 until recomputed
 
 #### Scenario: Metrics in scrape format
 - **WHEN** a monitoring system scrapes the metrics endpoint in Prometheus text format
-- **THEN** it receives gauges for version lag and stale-item count, labelled by zone
+- **THEN** it receives gauges for version lag and stale-item count labelled by zone and tier
