@@ -33,6 +33,7 @@ uv run python scripts/demo_e2e.py http://localhost:8000
 
 Services exposed locally:
 - **Service Impact Store API:** `http://localhost:8000` (OpenAPI docs at `/docs`)
+- **MCP Server (Streamable HTTP):** `http://localhost:8003/mcp` (or local stdio via `uv run sis-mcp --transport stdio`)
 - **NetBox Mock (`NexFibre UK`):** `http://localhost:8001`
 - **ServiceNow Mock:** `http://localhost:8002`
 - **MongoDB Atlas Local:** `mongodb://localhost:27017/?directConnection=true`
@@ -43,6 +44,7 @@ Services exposed locally:
 - **Zone 2:** `POST /sia/assessments`, `GET /assessments`, `GET /assessments/{id}`, `GET /projections`, `GET /projections/{id}`
 - **Zone 3:** `GET /outages`, `GET /outages/{id}?include_projections=true`, `POST /outages/{id}/tickets`, `POST /outages/{id}/link`, `POST /outages/{id}/freeze`, `POST /outages/search`, `GET /outages/{id}/estimates`
 - **Agent & Observability:** `POST /agent/retrieve`, `GET /freshness`, `GET /metrics` (Prometheus)
+- **MCP Tools (`sis.mcp.server` / `sis-mcp`):** `agent_retrieve`, `list_outages`, `get_outage`, `list_projections`, `list_assessments` (each preserving `freshness` blocks and inline staleness/frozen notices over `stdio` or `streamable-http`)
 
 ## Tests, Static Checks & Benchmarks
 

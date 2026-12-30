@@ -9,8 +9,8 @@ resolution-markers = [
     "python_full_version == '3.14.*' and sys_platform == 'win32'",
     "python_full_version == '3.14.*' and sys_platform != 'win32'",
     "python_full_version == '3.13.*' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version == '3.13.*' and sys_platform != 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'win32'",
     "python_full_version < '3.13' and sys_platform != 'win32'",
 ]
 
@@ -3134,6 +3134,7 @@ source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "mcp" },
     { name = "numpy" },
     { name = "prometheus-client" },
     { name = "pydantic" },
@@ -3145,9 +3146,6 @@ dependencies = [
 [package.optional-dependencies]
 local-embed = [
     { name = "sentence-transformers" },
-]
-mcp = [
-    { name = "mcp" },
 ]
 voyage = [
     { name = "voyageai" },
@@ -3166,7 +3164,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115.0" },
     { name = "httpx", specifier = ">=0.28.0" },
-    { name = "mcp", marker = "extra == 'mcp'", specifier = ">=1.2.0" },
+    { name = "mcp", specifier = ">=1.2.0" },
     { name = "numpy", specifier = ">=2.0.0" },
     { name = "prometheus-client", specifier = ">=0.21.0" },
     { name = "pydantic", specifier = ">=2.10.0" },
@@ -3176,7 +3174,7 @@ requires-dist = [
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32.0" },
     { name = "voyageai", marker = "extra == 'voyage'", specifier = ">=0.3.0" },
 ]
-provides-extras = ["voyage", "local-embed", "mcp"]
+provides-extras = ["voyage", "local-embed"]
 
 [package.metadata.requires-dev]
 dev = [

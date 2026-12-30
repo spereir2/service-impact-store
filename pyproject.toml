@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0",
     "httpx>=0.28.0",
+    "mcp>=1.2.0",
     "numpy>=2.0.0",
     "prometheus-client>=0.21.0",
     "pydantic>=2.10.0",
@@ -15,10 +16,12 @@ dependencies = [
     "uvicorn[standard]>=0.32.0",
 ]
 
+[project.scripts]
+sis-mcp = "sis.mcp.server:main"
+
 [project.optional-dependencies]
 voyage = ["voyageai>=0.3.0"]
 local-embed = ["sentence-transformers>=3.0.0"]
-mcp = ["mcp>=1.2.0"]
 
 [dependency-groups]
 dev = [

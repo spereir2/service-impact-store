@@ -58,6 +58,19 @@ services:
       mongodb:
         condition: service_healthy
 
+  mcp:
+    build: .
+    command: ["uv", "run", "sis-mcp", "--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8003"]
+    ports:
+      - "8003:8003"
+    environment:
+      - SIS_MONGO_URI=mongodb://mongodb:27017/?directConnection=true
+      - SIS_MONGO_DB=service_impact_store
+      - SIS_EMBEDDER=hash
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
 volumes:
   atlas_local_data:
   atlas_local_config:
