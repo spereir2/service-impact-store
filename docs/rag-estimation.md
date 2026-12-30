@@ -19,6 +19,6 @@
 - **Staleness downgrade:** If the outage's referenced Zone 2 projections are `stale` or `misaligned`, confidence is lowered by one tier (`high → medium`, `medium → low`) with `inputs_stale: true` and an explanation naming the version lag.
 - **Freeze rule:** Recomputations run on unfrozen outages only and append to `estimate_history` with projection version stamps and `embedding_model`. Frozen outages keep their locked estimates.
 
-## Agent Memory & MCP Wrapper
+## Agent Memory & MCP Server (`sis-mcp`)
 
-`POST /agent/retrieve` and `SisMcpTools` provide unified vector retrieval across `entities`, `outages`, and `problems`, attaching a `FreshnessBlock` to every hit and prepending plain-text staleness or frozen-snapshot notices to non-current text.
+`POST /agent/retrieve` and the runnable MCP 2.x server (`sis.mcp.server` / `sis-mcp`, supporting `--transport stdio` and `--transport streamable-http` on port `8003/mcp`) expose 5 agent tools — `agent_retrieve`, `list_outages`, `get_outage`, `list_projections`, and `list_assessments` — reusing the mandatory `FreshnessBlock` serialisers and prepending plain-text `[STALE DATA WARNING: ...]` or `[FROZEN SNAPSHOT: ...]` notices directly to non-current text.

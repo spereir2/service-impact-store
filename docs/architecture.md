@@ -21,7 +21,7 @@ This separation aligns with TM Forum Open Digital Architecture / Open APIs (`TMF
 
 ## 2. Components and Connectors
 
-The runtime consists of two Python 3.12 application processes (`api` and `worker`) backed by a single MongoDB Atlas Local replica set with Atlas Vector Search (`mongot`), consuming read-only upstream sources and serving downstream consumers through a single mandatory freshness serialisation boundary.
+The runtime consists of three Python 3.12 application processes (`api`, `worker`, and `mcp`) backed by a single MongoDB Atlas Local replica set with Atlas Vector Search (`mongot`), consuming read-only upstream sources and serving downstream consumers through a single mandatory freshness serialisation boundary.
 
 ```mermaid
 flowchart LR
@@ -34,7 +34,7 @@ flowchart LR
     subgraph Runtime["Service Impact Store Runtime"]
         API["FastAPI Service (sis.api)\nREST API + Mandatory Freshness Serialiser"]
         WRK["Change-Stream Worker (sis.worker)\nRecompute, Failover Retype, Intake, TTL Sweep"]
-        MCP["Optional MCP Tool Wrapper (sis.mcp)\nAgent Tools with Inline Staleness Notices"]
+        MCP["MCP 2.x Server (sis.mcp / sis-mcp)\n5 Tools via stdio or Streamable HTTP :8003"]
     end
 
     subgraph Mongo["MongoDB Atlas Local (Replica Set + Vector Search)"]
@@ -69,13 +69,14 @@ flowchart LR
     WRK -- "Option A Correlation / Pointer Updates / Estimates" --> Z3
     WRK -- "TTL Expiry" --> Z2A
 
+    MCP -- "Reuses Freshness Serialisers" --> Z2A
     MCP -- "Reuses Freshness Serialisers" --> Z2B
     MCP -- "Reuses Freshness Serialisers" --> Z3
     MCP -- "$vectorSearch" --> VS
 
     OSS -- "REST + Mandatory FreshnessBlock" --> API
     AGT -- "POST /agent/retrieve + Staleness Notices" --> API
-    AGT -- "MCP Tool Calls" --> MCP
+    AGT -- "MCP Tool Calls (stdio / Streamable HTTP)" --> MCP
     MON -- "GET /metrics & GET /freshness" --> API
 ```
 
@@ -86,6 +87,7 @@ flowchart LR
 - **Transactional Write Connector (`commit_run`):** Increments `meta.inventory.version`, archives prior entity snapshots into `entity_history`, stamps changed documents, and closes `ingestion_runs` inside one MongoDB multi-document transaction.
 - **Change-Stream Connector (`ChangeStreamWorker`):** Watches `meta`, `entities`, and `itsm_records` with resume tokens stored in `stream_offsets`, automatically recovering from invalidated tokens and strictly skipping `frozen` outages.
 - **Mandatory Freshness Boundary (`sis.freshness.assess`):** Every Zone 2 and Zone 3 API, RAG, and MCP response passes through uncached live version checks against `meta.inventory.version`.
+- **MCP Server Connector (`sis.mcp.server` / `sis-mcp`):** Runnable `mcp` 2.x `MCPServer` supporting `stdio` and Streamable HTTP (`:8003/mcp`), exposing `agent_retrieve`, `list_outages`, `get_outage`, `list_projections`, and `list_assessments` with mandatory freshness blocks and inline staleness/frozen notices.
 
 ---
 
@@ -138,6 +140,9 @@ flowchart TD
     MCP --> OUT
     MCP --> FRESH
     MCP --> RAG
+    MCP --> DB
+    MCP --> MOD
+    MCP --> CFG
 
     OUT --> IMP
     OUT --> RAG
@@ -182,7 +187,7 @@ flowchart TD
 | `sis.outages` | Zone 3 `OutageEnvelopeStore`, Option A `OutageIntakeService`, `lifecycle.py` (pointer carry-through), and `freeze.py` (immutable snapshot locking). |
 | `sis.freshness` | Uncached 3-tier + frozen freshness evaluation (`assess.py`), inline agent warning formatter, and JSON/Prometheus `metrics.py`. |
 | `sis.rag` | `Embedder` protocol (`VoyageEmbedder`, `LocalEmbedder`, `HashEmbedder`), hash-gated summaries, similarity-weighted quantile `RagEstimator`, and unified `AgentRetriever`. |
-| `sis.api`, `sis.worker`, `sis.mcp` | FastAPI REST surface, MongoDB change-stream worker, and optional MCP agent tool wrapper. |
+| `sis.api`, `sis.worker`, `sis.mcp` | FastAPI REST surface, MongoDB change-stream worker, and runnable MCP 2.x server (`sis-mcp`) over `stdio` / Streamable HTTP. |
 
 ---
 
