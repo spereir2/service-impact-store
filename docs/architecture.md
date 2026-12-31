@@ -88,6 +88,7 @@ flowchart LR
 - **Change-Stream Connector (`ChangeStreamWorker`):** Watches `meta`, `entities`, and `itsm_records` with resume tokens stored in `stream_offsets`, automatically recovering from invalidated tokens and strictly skipping `frozen` outages.
 - **Mandatory Freshness Boundary (`sis.freshness.assess`):** Every Zone 2 and Zone 3 API, RAG, and MCP response passes through uncached live version checks against `meta.inventory.version`.
 - **MCP Server Connector (`sis.mcp.server` / `sis-mcp`):** Runnable `mcp` 2.x `MCPServer` supporting `stdio` and Streamable HTTP (`:8003/mcp`), exposing `agent_retrieve`, `list_outages`, `get_outage`, `list_projections`, and `list_assessments` with mandatory freshness blocks and inline staleness/frozen notices.
+- **API Key Authentication:** The FastAPI process requires `SIS_API_KEY` at startup. Protected routes compare the `X-API-Key` header to that value with a constant-time check and return `401` when the header is missing or wrong.
 
 ---
 

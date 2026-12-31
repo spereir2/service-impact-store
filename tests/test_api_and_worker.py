@@ -62,6 +62,7 @@ async def test_api_routes_mandatory_freshness_worker_pause_resume_and_snapshot(
         httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app),
             base_url="http://sis-api",
+            headers={"X-API-Key": settings.api_key},
         ) as api,
     ):
         # 1. Submit NetBox-trace SIA assessment via POST /sia/assessments -> opens outage envelope

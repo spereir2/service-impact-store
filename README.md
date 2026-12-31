@@ -23,6 +23,9 @@ Prerequisites: Docker (with Compose v2) and [`uv`](https://docs.astral.sh/uv/) (
 git clone https://github.com/<your-user>/service-impact-store.git
 cd service-impact-store
 
+# The API requires SIS_API_KEY; there is no built-in default.
+export SIS_API_KEY="$(openssl rand -hex 32)"
+
 # Start MongoDB Atlas Local, mock NetBox & ServiceNow servers, FastAPI API, and worker
 docker compose up -d --build --wait
 
@@ -32,11 +35,15 @@ uv run python scripts/demo_e2e.py http://localhost:8000
 ```
 
 Services exposed locally:
-- **Service Impact Store API:** `http://localhost:8000` (OpenAPI docs at `/docs`)
+- **Service Impact Store API:** `http://localhost:8000` (OpenAPI docs at `/docs`). Protected routes require the `X-API-Key` header matching `SIS_API_KEY`.
 - **MCP Server (Streamable HTTP):** `http://localhost:8003/mcp` (or local stdio via `uv run sis-mcp --transport stdio`)
 - **NetBox Mock (`NexFibre UK`):** `http://localhost:8001`
 - **ServiceNow Mock:** `http://localhost:8002`
 - **MongoDB Atlas Local:** `mongodb://localhost:27017/?directConnection=true`
+
+## Authentication
+
+Set a non-empty `SIS_API_KEY` before starting the API process (`uvicorn sis.api.app:app` or the Compose `api` service). Startup fails if the key is missing. Protected routes reject requests that omit `X-API-Key` or send a value that does not match the configured key (`401`). `/health`, `/metrics`, and HMAC-authenticated webhooks do not use this header. Copy `.env.example` to `.env` for local runs.
 
 ## Key API Endpoints
 
