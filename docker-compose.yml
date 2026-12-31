@@ -37,6 +37,7 @@ services:
       - SIS_NETBOX_URL=http://netbox-mock:8001
       - SIS_SERVICENOW_URL=http://servicenow-mock:8002
       - SIS_EMBEDDER=hash
+      - SIS_API_KEY=${SIS_API_KEY:?SIS_API_KEY must be set}
     depends_on:
       mongodb:
         condition: service_healthy
