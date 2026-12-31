@@ -53,7 +53,7 @@ Atlas Local provides a replica set and vector search (`mongot`). The health chec
 
 The API service shows the usual pattern of build, command, ports, environment, and dependencies:
 
-```29:46:docker-compose.yml
+```29:47:docker-compose.yml
   api:
     build: .
     command: ["uv", "run", "uvicorn", "sis.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
@@ -65,6 +65,7 @@ The API service shows the usual pattern of build, command, ports, environment, a
       - SIS_NETBOX_URL=http://netbox-mock:8001
       - SIS_SERVICENOW_URL=http://servicenow-mock:8002
       - SIS_EMBEDDER=hash
+      - SIS_API_KEY=${SIS_API_KEY:?SIS_API_KEY must be set}
     depends_on:
       mongodb:
         condition: service_healthy
@@ -74,11 +75,11 @@ The API service shows the usual pattern of build, command, ports, environment, a
         condition: service_started
 ```
 
-Inside the Compose network, hostnames are service names: `mongodb`, `netbox-mock`, `servicenow-mock`. `SIS_*` variables map onto `Settings` fields. `depends_on.condition: service_healthy` waits for MongoDB's health check before starting the API.
+Inside the Compose network, hostnames are service names: `mongodb`, `netbox-mock`, `servicenow-mock`. `SIS_*` variables map onto `Settings` fields. `${SIS_API_KEY:?SIS_API_KEY must be set}` fails Compose itself if the host environment has no key. The worker and MCP services do not set `SIS_API_KEY`. `depends_on.condition: service_healthy` waits for MongoDB's health check before starting the API.
 
 The worker uses the same image with a different command:
 
-```48:51:docker-compose.yml
+```49:52:docker-compose.yml
   worker:
     build: .
     command: ["uv", "run", "python", "-m", "sis.worker.main"]
@@ -87,7 +88,7 @@ The worker uses the same image with a different command:
 
 The MCP service runs the console script:
 
-```61:65:docker-compose.yml
+```62:66:docker-compose.yml
   mcp:
     build: .
     command: ["uv", "run", "sis-mcp", "--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8003"]
@@ -98,12 +99,20 @@ The MCP service runs the console script:
 ## Local workflow
 
 ```bash
+export SIS_API_KEY="$(openssl rand -hex 32)"
 docker compose up -d --build --wait
 uv sync
 uv run python scripts/demo_e2e.py http://localhost:8000
 ```
 
-`--wait` blocks until health checks pass. The demo talks to published ports on localhost, not to Compose DNS names.
+Set `SIS_API_KEY` in the same shell before Compose and the demo. Compose interpolates that value into the API container, and `scripts/demo_e2e.py` reads it to send `X-API-Key`. `--wait` blocks until health checks pass. The demo talks to published ports on localhost, not to Compose DNS names.
+
+Protected routes reject a missing or wrong key with 401. `/health` and `/metrics` do not use the header. A manual call looks like:
+
+```bash
+curl -s http://localhost:8000/health
+curl -s -H "X-API-Key: $SIS_API_KEY" http://localhost:8000/outages
+```
 
 Tests can reuse the Compose MongoDB by setting `SIS_TEST_MONGO_URI`, or they can start their own Atlas Local container through testcontainers (`tests/conftest.py`).
 

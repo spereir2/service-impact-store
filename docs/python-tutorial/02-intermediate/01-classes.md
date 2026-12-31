@@ -126,7 +126,7 @@ Names with double underscores are protocol hooks. `ReadOnlyHttpClient` implement
 
 ## Try this
 
-Open `src/sis/api/app.py` and read `AppContext.__init__` (lines 72–100). List the service objects it stores. Which of those objects themselves construct further helpers?
+Open `src/sis/api/app.py` and read `AppContext.__init__` (lines 76–101). List the service objects it stores. Which of those objects themselves construct further helpers?
 
 Hints: [../exercises.md](../exercises.md#02-intermediate01-classes).
 

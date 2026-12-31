@@ -26,7 +26,7 @@ PyMongo async cursors are async iterables. You cannot use a plain `for` on them:
 
 Each `await` for the next document is hidden inside `async for`. The same pattern appears when listing assessments:
 
-```282:283:src/sis/api/app.py
+```296:297:src/sis/api/app.py
         async for doc in ctx.db["engine_assessments"].find(query):
             asm = EngineAssessmentDocument.model_validate(doc)
 ```
@@ -46,11 +46,11 @@ SIS does not define generator functions that `yield` a stream of domain objects.
 1. **Context managers and fixtures**, where `yield` separates setup from teardown. See [06-context-managers.md](06-context-managers.md).
 2. **Lifespan handlers** in FastAPI and MCP.
 
-```127:127:src/sis/api/app.py
+```132:132:src/sis/api/app.py
             yield
 ```
 
-```61:62:tests/conftest.py
+```65:66:tests/conftest.py
         yield override
         return
 ```
@@ -59,19 +59,19 @@ The session fixture `mongo_uri` yields a URI string to every test that needs Mon
 
 ## `Iterator` and `AsyncIterator` as types
 
-```56:56:tests/conftest.py
+```60:60:tests/conftest.py
 def mongo_uri() -> Iterator[str]:
 ```
 
 A synchronous fixture that yields is typed as `Iterator[str]`.
 
-```84:84:tests/conftest.py
+```88:88:tests/conftest.py
 async def mongo_env(mongo_uri: str) -> AsyncIterator[MongoEnv]:
 ```
 
 An async fixture that yields is typed as `AsyncIterator[MongoEnv]`.
 
-```113:113:src/sis/api/app.py
+```118:118:src/sis/api/app.py
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 ```
 

@@ -30,7 +30,7 @@ def verify_hmac_signature(body: bytes, signature: str | None, secret: str) -> bo
 
 The API verifies **before** trusting JSON:
 
-```585:588:src/sis/api/app.py
+```599:602:src/sis/api/app.py
         body = await request.body()
         if not verify_hmac_signature(body, x_hook_signature, ctx.settings.netbox_webhook_secret):
             raise HTTPException(status_code=401, detail="Invalid NetBox webhook HMAC signature")

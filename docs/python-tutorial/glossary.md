@@ -4,6 +4,8 @@ Short definitions for terms that appear throughout this tutorial. Each entry poi
 
 **Adapter.** A class that knows how to talk to one upstream system. `NetBoxAdapter` and `ServiceNowAdapter` implement the `SourceAdapter` protocol. See [02-intermediate/05-typing.md](02-intermediate/05-typing.md) and `src/sis/ingestion/adapters/base.py`.
 
+**API key.** A shared secret in `SIS_API_KEY`. The FastAPI process requires a non-empty value at startup. Protected routes compare the `X-API-Key` header to that secret and return 401 when it is missing or wrong. `/health`, `/metrics`, and HMAC webhooks do not use this header. See [03-advanced/02-fastapi.md](03-advanced/02-fastapi.md).
+
 **Assurance graph.** The four-level Zone 1 graph: `resource` → `network_service` → `customer_service` → `customer_topology`. Entities hold typed edges. See `src/sis/models/common.py` and `src/sis/graph/repo.py`.
 
 **BFS (breadth-first search).** A graph walk that visits neighbours level by level. SIS uses an upward BFS in `src/sis/impact/propagate.py` and a downward BFS in `src/sis/graph/repo.py`. See [03-advanced/05-graph-traversal-and-scoring.md](03-advanced/05-graph-traversal-and-scoring.md).

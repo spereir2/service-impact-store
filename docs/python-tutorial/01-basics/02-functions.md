@@ -79,7 +79,7 @@ A default of `[]` would be shared across calls. SIS uses `None` and then substit
 
 A function can be defined inside another function. FastAPI uses that so route handlers close over the application object:
 
-```138:139:src/sis/api/app.py
+```143:144:src/sis/api/app.py
     def get_ctx(request: Request) -> AppContext:
         return cast(AppContext, request.app.state.ctx)
 ```

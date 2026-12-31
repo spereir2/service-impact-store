@@ -56,7 +56,7 @@ A function that may fail to find a record returns `None`:
 
 Callers must handle both possibilities. The API does that with a 404:
 
-```178:180:src/sis/api/app.py
+```192:194:src/sis/api/app.py
         ent = await ctx.graph.get_entity(entity_id, at_version=at_version)
         if ent is None:
             raise HTTPException(status_code=404, detail=f"Entity not found: {entity_id}")
@@ -80,7 +80,7 @@ With this import, annotations are stored as strings and evaluated later. That av
 
 ## Why the tests annotate fixtures
 
-```84:84:tests/conftest.py
+```88:88:tests/conftest.py
 async def mongo_env(mongo_uri: str) -> AsyncIterator[MongoEnv]:
 ```
 

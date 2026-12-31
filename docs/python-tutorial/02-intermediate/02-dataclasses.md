@@ -66,7 +66,7 @@ You can convert a Pydantic model to a dict (`model_dump`) and later validate a d
 
 ## Try this
 
-Read `IntakeOutcome` in `src/sis/impact/assessments.py` lines 26–33. Why is `created: bool` useful to the API handler in `src/sis/api/app.py` around lines 219–244?
+Read `IntakeOutcome` in `src/sis/impact/assessments.py` lines 26–33. Why is `created: bool` useful to the API handler in `src/sis/api/app.py` around lines 229–258?
 
 Hints: [../exercises.md](../exercises.md#02-intermediate02-dataclasses).
 

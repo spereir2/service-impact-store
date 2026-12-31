@@ -105,12 +105,29 @@ BFS uses `while frontier:` — keep walking while there are nodes left to visit:
 
 ## Short-circuit `and` / `or`
 
-```145:146:src/sis/api/app.py
-        if ctx.settings.api_key and x_api_key is not None and x_api_key != ctx.settings.api_key:
+```151:160:src/sis/api/app.py
+        presented = x_api_key or ""
+        if (
+            not configured
+            or not presented
+            or not hmac.compare_digest(
+                presented.encode("utf-8"),
+                configured.encode("utf-8"),
+            )
+        ):
             raise HTTPException(status_code=401, detail="Invalid API key")
 ```
 
-Python evaluates `and` left to right and stops at the first falsy value. If `api_key` is empty, the rest of the test is skipped.
+Python evaluates `or` left to right and stops at the first truthy value. A missing `X-API-Key` becomes `""`, so `not presented` is true and the digest comparison never runs. The same `or` chain also rejects an empty configured key and a wrong key. `hmac.compare_digest` compares the two strings in constant time.
+
+An earlier version of this check used `and` and treated a missing header as success:
+
+```python
+if ctx.settings.api_key and x_api_key is not None and x_api_key != ctx.settings.api_key:
+    raise HTTPException(status_code=401, detail="Invalid API key")
+```
+
+If `x_api_key` was `None`, the `and` chain stopped and the request continued. That let keyless reads and writes through, including `GET /outages` and `POST /sia/assessments`. The current check fails closed: missing, empty, and wrong keys all return 401.
 
 ## `try` belongs with exceptions
 

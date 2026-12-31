@@ -4,7 +4,7 @@ Every Zone 2 and Zone 3 read compares stamped versions with the live Zone 1 inve
 
 ## 1. HTTP entry
 
-`src/sis/api/app.py` — `get_outage` (lines 527–549).
+`src/sis/api/app.py` — `get_outage` (lines 541–563).
 
 The handler loads the envelope, assesses freshness, and optionally joins projections. The response model `OutageResponse` requires `freshness: FreshnessBlock`. Embeddings are stripped with `model_copy(update={"embedding": None})` so clients do not receive 1024 floats by default.
 

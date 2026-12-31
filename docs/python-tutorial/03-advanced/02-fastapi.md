@@ -6,7 +6,7 @@ This codebase does **not** use `APIRouter` or custom middleware. Routes are nest
 
 ## Factory and module-level app
 
-```103:110:src/sis/api/app.py
+```104:115:src/sis/api/app.py
 def create_app(
     *,
     client: AsyncMongoClient[dict[str, Any]] | None = None,
@@ -15,11 +15,15 @@ def create_app(
     embedder: Embedder | None = None,
 ) -> FastAPI:
     cfg = settings or get_settings()
+    if not cfg.api_key:
+        raise RuntimeError(
+            "SIS_API_KEY is required. Set a non-empty API key in the environment or settings."
+        )
 ```
 
-Tests call `create_app(client=..., db=..., settings=..., embedder=...)` to inject fakes. Production uses the defaults.
+Tests call `create_app(client=..., db=..., settings=..., embedder=...)` to inject fakes. Production uses the defaults. The factory refuses to build an app when `api_key` is empty, so importing `sis.api.app` or starting Uvicorn requires a non-empty `SIS_API_KEY`.
 
-```132:136:src/sis/api/app.py
+```137:141:src/sis/api/app.py
     application = FastAPI(
         title="Service Impact Store",
         version="0.1.0",
@@ -29,15 +33,15 @@ Tests call `create_app(client=..., db=..., settings=..., embedder=...)` to injec
 
 `title` and `version` appear in the OpenAPI document. `lifespan` is the startup/shutdown context manager from [02-intermediate/06-context-managers.md](../02-intermediate/06-context-managers.md).
 
-```651:651:src/sis/api/app.py
+```665:665:src/sis/api/app.py
 app = create_app()
 ```
 
-Compose starts `uvicorn sis.api.app:app`. Importing the module builds the default app.
+Compose starts `uvicorn sis.api.app:app`. Importing the module builds the default app, which is why Compose and the test suite both set `SIS_API_KEY` before that import.
 
 ## Shared state
 
-```119:125:src/sis/api/app.py
+```124:130:src/sis/api/app.py
         application.state.ctx = AppContext(
             mongo_client,
             mongo_db,
@@ -51,12 +55,12 @@ Compose starts `uvicorn sis.api.app:app`. Importing the module builds the defaul
 
 ## Dependency injection
 
-```138:139:src/sis/api/app.py
+```143:144:src/sis/api/app.py
     def get_ctx(request: Request) -> AppContext:
         return cast(AppContext, request.app.state.ctx)
 ```
 
-```158:159:src/sis/api/app.py
+```172:173:src/sis/api/app.py
         at_version: int | None = Query(default=None),
         ctx: AppContext = Depends(get_ctx),
 ```
@@ -65,20 +69,29 @@ FastAPI sees `Depends(get_ctx)`, calls `get_ctx`, and passes the result as `ctx`
 
 API-key checking is a dependency listed on the route:
 
-```154:154:src/sis/api/app.py
+```168:168:src/sis/api/app.py
     @application.get("/entities/{entity_id:path}/dependants", dependencies=[Depends(check_api_key)])
 ```
 
-```141:146:src/sis/api/app.py
+```146:160:src/sis/api/app.py
     def check_api_key(
         x_api_key: str | None = Header(default=None),
         ctx: AppContext = Depends(get_ctx),
     ) -> None:
-        if ctx.settings.api_key and x_api_key is not None and x_api_key != ctx.settings.api_key:
+        configured = ctx.settings.api_key
+        presented = x_api_key or ""
+        if (
+            not configured
+            or not presented
+            or not hmac.compare_digest(
+                presented.encode("utf-8"),
+                configured.encode("utf-8"),
+            )
+        ):
             raise HTTPException(status_code=401, detail="Invalid API key")
 ```
 
-`Header(default=None)` reads `X-API-Key` (FastAPI converts underscores to hyphens). The check is skipped when the header is absent; a wrong key is 401. Webhook routes do not use this dependency; they verify HMAC instead.
+`Header(default=None)` reads `X-API-Key` (FastAPI converts underscores to hyphens). Missing, empty, and wrong keys all raise 401. `hmac.compare_digest` avoids leaking key bytes through comparison timing. An earlier check used `x_api_key is not None` as a gate, so a request that omitted the header skipped authentication entirely. `/health` and `/metrics` omit this dependency. Webhook routes do not use it either; they verify HMAC instead.
 
 Ruff is told that `Depends`, `Query`, and `Header` are safe in defaults:
 
@@ -91,7 +104,7 @@ Without that, flake8-bugbear would warn about function calls in argument default
 
 ## Path, query, and body parameters
 
-```172:176:src/sis/api/app.py
+```186:190:src/sis/api/app.py
     @application.get("/entities/{entity_id:path}", dependencies=[Depends(check_api_key)])
     async def get_entity(
         entity_id: str,
@@ -105,7 +118,7 @@ Without that, flake8-bugbear would warn about function calls in argument default
 
 POST bodies are Pydantic models:
 
-```215:218:src/sis/api/app.py
+```229:232:src/sis/api/app.py
     async def post_sia_assessment(
         req: SiaAssessmentRequest,
         ctx: AppContext = Depends(get_ctx),
@@ -116,7 +129,7 @@ FastAPI parses JSON into `SiaAssessmentRequest` and returns 422 if validation fa
 
 ## Response models and OpenAPI
 
-```246:250:src/sis/api/app.py
+```260:264:src/sis/api/app.py
     @application.get(
         "/assessments/{assessment_doc_id:path}",
         response_model=AssessmentResponse,
@@ -130,7 +143,7 @@ Some routes return plain dicts, for example `GET /entities/{id}` and `GET /healt
 
 `GET /metrics` returns a raw `Response` so Prometheus text is not JSON-encoded:
 
-```571:575:src/sis/api/app.py
+```585:589:src/sis/api/app.py
     @application.get("/metrics")
     async def get_metrics(ctx: AppContext = Depends(get_ctx)) -> Response:
         metrics = await compute_freshness_metrics(ctx.db)
@@ -140,7 +153,7 @@ Some routes return plain dicts, for example `GET /entities/{id}` and `GET /healt
 
 ## Errors
 
-```179:180:src/sis/api/app.py
+```193:194:src/sis/api/app.py
         if ent is None:
             raise HTTPException(status_code=404, detail=f"Entity not found: {entity_id}")
 ```
@@ -153,7 +166,7 @@ More specific paths are registered before greedier ones. `GET /outages/{outage_i
 
 ## Webhook handlers read raw bodies
 
-```585:587:src/sis/api/app.py
+```599:601:src/sis/api/app.py
         body = await request.body()
         if not verify_hmac_signature(body, x_hook_signature, ctx.settings.netbox_webhook_secret):
             raise HTTPException(status_code=401, detail="Invalid NetBox webhook HMAC signature")

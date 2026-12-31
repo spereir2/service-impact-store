@@ -4,7 +4,7 @@ This tour follows `POST /sia/assessments` from raw SIA JSON to a Zone 2 projecti
 
 ## 1. HTTP entry
 
-`src/sis/api/app.py` — `post_sia_assessment` (lines 210–244).
+`src/sis/api/app.py` — `post_sia_assessment` (lines 224–258).
 
 FastAPI validates the body as `SiaAssessmentRequest` (`src/sis/api/schemas.py`). The handler calls `ctx.assessments.intake_assessment`. If a projection was produced, it calls `ctx.intake.on_assessment_and_projection` and then `ctx.estimator.compute_and_store_estimates`. The response includes the assessment, projection id, outage id, and a freshness block.
 

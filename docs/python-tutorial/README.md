@@ -22,6 +22,8 @@ uv run ruff check
 uv run mypy src
 ```
 
+Starting the API, Compose, or `scripts/demo_e2e.py` also needs a non-empty `SIS_API_KEY`. Protected routes then expect `X-API-Key` with that same value.
+
 ## Suggested reading order
 
 Read the folders in order. Inside each folder, follow the numbered files.

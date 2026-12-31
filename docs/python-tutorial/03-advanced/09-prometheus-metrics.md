@@ -52,11 +52,11 @@ Gauges with labels:
 
 `.labels(...).set(...)` writes the current value. `generate_latest(registry)` produces the text format, which the API returns as `text/plain`.
 
-`/metrics` is intentionally unauthenticated in this prototype so a scraper can reach it. `/freshness` uses the API-key dependency.
+`/metrics` is intentionally unauthenticated in this prototype so a scraper can reach it. `/freshness` uses the API-key dependency, so a JSON metrics call needs `X-API-Key`.
 
 ## Try this
 
-Start Compose, then `curl -s http://localhost:8000/metrics`. Match each metric name in the output to a `Gauge(...)` call in `render_prometheus_metrics`.
+Set `SIS_API_KEY`, start Compose, then `curl -s http://localhost:8000/metrics`. Match each metric name in the output to a `Gauge(...)` call in `render_prometheus_metrics`. To read the JSON sibling, add the header: `curl -s -H "X-API-Key: $SIS_API_KEY" http://localhost:8000/freshness`.
 
 Hints: [../exercises.md](../exercises.md#03-advanced09-prometheus-metrics).
 

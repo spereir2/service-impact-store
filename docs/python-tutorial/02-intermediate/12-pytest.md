@@ -35,7 +35,7 @@ def test_package_imports() -> None:
 
 A fixture is a named setup function. Tests request it by parameter name.
 
-```83:97:tests/conftest.py
+```87:102:tests/conftest.py
 @pytest.fixture
 async def mongo_env(mongo_uri: str) -> AsyncIterator[MongoEnv]:
     """Provide an isolated database with all collections and indexes initialised."""
@@ -45,6 +45,7 @@ async def mongo_env(mongo_uri: str) -> AsyncIterator[MongoEnv]:
         mongo_uri=mongo_uri,
         mongo_db=db_name,
         embedder="hash",
+        api_key=TEST_API_KEY,
     )
     client: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(mongo_uri, tz_aware=True)
     db = client[db_name]
@@ -53,7 +54,7 @@ async def mongo_env(mongo_uri: str) -> AsyncIterator[MongoEnv]:
         yield client, db, settings
 ```
 
-`conftest.py` is special: fixtures defined there are available to every test module without imports.
+`conftest.py` is special: fixtures defined there are available to every test module without imports. The same file sets `SIS_API_KEY` before FastAPI's module-level app is imported, and `mongo_env` passes `TEST_API_KEY` into `Settings` so `create_app` can start. `tests/test_api_auth.py` then checks missing, empty, and wrong keys.
 
 `mongo_env` depends on `mongo_uri`. pytest resolves that chain. `scope="session"` on `mongo_uri` starts Atlas Local once per test session.
 
@@ -74,8 +75,9 @@ The trailing comma unpack is ordinary tuple unpacking. `_` discards settings.
 def test_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 ```
 
-```49:50:tests/test_config.py
+```51:53:tests/test_config.py
 def test_settings_env_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SIS_API_KEY", "override-api-key")
     monkeypatch.setenv("SIS_MONGO_URI", "mongodb://mongo:27017/?replicaSet=rs0")
 ```
 

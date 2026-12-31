@@ -18,7 +18,7 @@ class Settings(BaseSettings):
 
 - `BaseSettings` is Pydantic's settings subclass.
 - `env_prefix="SIS_"` means the field `mongo_uri` is loaded from `SIS_MONGO_URI`.
-- `env_file=".env"` reads a local dotenv file when present. `.env` is gitignored.
+- `env_file=".env"` reads a local dotenv file when present. `.env` is gitignored. Copy `.env.example` and fill in `SIS_API_KEY` for local API runs.
 - `extra="ignore"` drops unknown keys rather than failing.
 
 A field with a default still yields to the environment:
@@ -30,11 +30,20 @@ A field with a default still yields to the environment:
 
 If `SIS_MONGO_URI` is set, that value wins. `tests/test_config.py` checks both defaults and overrides. Tests pass `_env_file=None` so a developer's `.env` cannot leak into assertions:
 
-```25:25:tests/test_config.py
+```26:26:tests/test_config.py
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
 ```
 
 The `# type: ignore[call-arg]` comment is there because the constructor argument comes from pydantic-settings and mypy's stubs may not list it. mypy is configured with `warn_unused_ignores = true`, so a stale ignore would fail the type check.
+
+## Required API key, empty default
+
+```64:65:src/sis/config.py
+    # API auth — required by the FastAPI process; empty means unset (no built-in default)
+    api_key: str = ""
+```
+
+`api_key` defaults to an empty string. There is no built-in development key. `SIS_API_KEY` fills the field when it is set. The FastAPI process then refuses to start if the value is still empty. Worker and MCP processes load the same `Settings` class and do not require the key. `tests/test_config.py` asserts the empty default and that `SIS_API_KEY` overrides it.
 
 ## Literal choices for embedders
 

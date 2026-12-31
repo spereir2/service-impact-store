@@ -56,7 +56,7 @@ If MongoDB rejects a duplicate `_id`, the webhook is treated as a replay, not as
 
 Cleanup uses `try` / `finally` so the close happens whether the body succeeded or failed:
 
-```126:130:src/sis/api/app.py
+```131:135:src/sis/api/app.py
         try:
             yield
         finally:
@@ -79,7 +79,7 @@ Bare `raise` re-raises the same exception. That preserves the original traceback
 
 When translating an exception, `raise ... from exc` keeps the cause:
 
-```478:479:src/sis/api/app.py
+```492:493:src/sis/api/app.py
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 ```

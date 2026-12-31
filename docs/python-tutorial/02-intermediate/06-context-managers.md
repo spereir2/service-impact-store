@@ -14,7 +14,7 @@ A context manager runs setup, then a block, then cleanup. The `with` statement i
 
 The poll endpoint uses that:
 
-```628:631:src/sis/api/app.py
+```642:645:src/sis/api/app.py
         async with (
             ReadOnlyHttpClient(base_url=ctx.settings.netbox_url) as nb_http,
             ReadOnlyHttpClient(base_url=ctx.settings.servicenow_url) as sn_http,
@@ -36,12 +36,12 @@ When the block ends, both clients close. Parentheses let one `async with` manage
 
 ## Lifespan: `@asynccontextmanager`
 
-```5:6:src/sis/api/app.py
+```6:7:src/sis/api/app.py
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 ```
 
-```112:130:src/sis/api/app.py
+```117:135:src/sis/api/app.py
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         owns = client is None
@@ -69,7 +69,7 @@ The MCP server uses the same decorator and yields a `SisMcpTools` instance inste
 
 ## pytest fixtures that `yield`
 
-```96:100:tests/conftest.py
+```101:105:tests/conftest.py
     try:
         yield client, db, settings
     finally:

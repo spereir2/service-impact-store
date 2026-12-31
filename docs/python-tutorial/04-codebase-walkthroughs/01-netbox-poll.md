@@ -4,9 +4,9 @@ This tour follows `POST /ingestion/poll` from the HTTP handler to a new Zone 1 i
 
 ## 1. HTTP entry
 
-`src/sis/api/app.py` — `trigger_poll` (lines 623–646).
+`src/sis/api/app.py` — `trigger_poll` (lines 637–660).
 
-The route requires the API key. Query parameter `use_hwm` defaults to true. The handler opens two `ReadOnlyHttpClient`s, wraps them in `NetBoxAdapter` and `ServiceNowAdapter`, and calls `ctx.runner.run_poll`.
+The route requires a matching `X-API-Key`. Query parameter `use_hwm` defaults to true. The handler opens two `ReadOnlyHttpClient`s, wraps them in `NetBoxAdapter` and `ServiceNowAdapter`, and calls `ctx.runner.run_poll`.
 
 After the poll it checks `request_log` so the response can report `all_requests_get_only`.
 
@@ -81,6 +81,6 @@ Webhook deliveries take a side door: HMAC verify, `WebhookDebouncer.enqueue`, th
 
 ## Try this
 
-Run the demo poll step, or read `scripts/demo_e2e.py` lines 34–38. Which response fields prove the version advanced and that sources were read-only?
+Set `SIS_API_KEY`, run the demo poll step, or read `scripts/demo_e2e.py` lines 41–45. Which response fields prove the version advanced and that sources were read-only?
 
 Back to [walkthroughs](README.md).

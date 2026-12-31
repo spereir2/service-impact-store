@@ -122,7 +122,7 @@ def _valid_role(raw: Any) -> RuntimeRole:
 
 After the membership test, a human knows `raw` is a `RuntimeRole`. mypy still sees `Any`. `cast(RuntimeRole, raw)` tells the checker the narrower type. `cast` does not convert the value at runtime.
 
-```139:139:src/sis/api/app.py
+```144:144:src/sis/api/app.py
         return cast(AppContext, request.app.state.ctx)
 ```
 

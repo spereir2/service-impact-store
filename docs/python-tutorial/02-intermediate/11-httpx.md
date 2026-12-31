@@ -72,28 +72,33 @@ A transport is the object that actually sends a request. Wrapping it means even 
 
 ## ASGITransport in integration tests
 
-```62:65:tests/test_api_and_worker.py
+```62:66:tests/test_api_and_worker.py
         httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app),
             base_url="http://sis-api",
+            headers={"X-API-Key": settings.api_key},
         ) as api,
 ```
 
-`ASGITransport` sends the request into the FastAPI app directly. Combined with `create_app(...)` and injected MongoDB fixtures, tests exercise real routes without binding port 8000.
+`ASGITransport` sends the request into the FastAPI app directly. Combined with `create_app(...)` and injected MongoDB fixtures, tests exercise real routes without binding port 8000. Protected routes need `X-API-Key`; the fixture key lives on `settings.api_key`.
 
 The same pattern talks to mock NetBox and ServiceNow apps in `_seed`.
 
 ## The demo script
 
-```28:30:scripts/demo_e2e.py
-    async with httpx.AsyncClient(base_url=base_url, timeout=30.0) as client:
+```31:37:scripts/demo_e2e.py
+    async with httpx.AsyncClient(
+        base_url=base_url,
+        timeout=30.0,
+        headers={"X-API-Key": api_key},
+    ) as client:
         # 0. Health check
         r = await client.get("/health")
 ```
 
-The demo uses a real TCP client against Compose. Webhook posts send raw bytes so the HMAC matches the body the server reads:
+The demo uses a real TCP client against Compose. It reads `SIS_API_KEY` from the environment, exits if that value is empty, and sends the key on every request as `X-API-Key`. `/health` itself does not require the header; later demo calls to protected routes do. Webhook posts send raw bytes so the HMAC matches the body the server reads:
 
-```139:143:scripts/demo_e2e.py
+```146:150:scripts/demo_e2e.py
         wr = await client.post(
             "/webhooks/netbox",
             content=raw_body,
