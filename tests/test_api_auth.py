@@ -15,7 +15,13 @@ from sis.rag.embed import HashEmbedder
 
 
 def test_create_app_requires_configured_api_key() -> None:
-    settings = Settings(_env_file=None, embedder="hash", api_key="")  # type: ignore[call-arg]
+    settings = Settings(  # type: ignore[call-arg]
+        _env_file=None,
+        embedder="hash",
+        api_key="",
+        netbox_webhook_secret="sis-test-netbox-webhook-secret",
+        servicenow_webhook_secret="sis-test-servicenow-webhook-secret",
+    )
     with pytest.raises(RuntimeError, match="SIS_API_KEY"):
         create_app(settings=settings)
 

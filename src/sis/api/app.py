@@ -113,6 +113,16 @@ def create_app(
         raise RuntimeError(
             "SIS_API_KEY is required. Set a non-empty API key in the environment or settings."
         )
+    if not cfg.netbox_webhook_secret:
+        raise RuntimeError(
+            "SIS_NETBOX_WEBHOOK_SECRET is required. "
+            "Set a non-empty webhook secret in the environment or settings."
+        )
+    if not cfg.servicenow_webhook_secret:
+        raise RuntimeError(
+            "SIS_SERVICENOW_WEBHOOK_SECRET is required. "
+            "Set a non-empty webhook secret in the environment or settings."
+        )
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:

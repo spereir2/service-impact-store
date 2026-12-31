@@ -19,9 +19,13 @@ from sis.db import ensure_collections_and_indexes
 
 ATLAS_LOCAL_IMAGE = "mongodb/mongodb-atlas-local:8.0"
 TEST_API_KEY = "sis-test-api-key"
+TEST_NETBOX_WEBHOOK_SECRET = "sis-test-netbox-webhook-secret"
+TEST_SERVICENOW_WEBHOOK_SECRET = "sis-test-servicenow-webhook-secret"
 
-# FastAPI's module-level app is created at import time and requires a configured key.
+# FastAPI's module-level app is created at import time and requires configured secrets.
 os.environ.setdefault("SIS_API_KEY", TEST_API_KEY)
+os.environ.setdefault("SIS_NETBOX_WEBHOOK_SECRET", TEST_NETBOX_WEBHOOK_SECRET)
+os.environ.setdefault("SIS_SERVICENOW_WEBHOOK_SECRET", TEST_SERVICENOW_WEBHOOK_SECRET)
 
 
 def _wait_for_atlas_local(uri: str, timeout_s: float = 120.0) -> None:
@@ -94,6 +98,8 @@ async def mongo_env(mongo_uri: str) -> AsyncIterator[MongoEnv]:
         mongo_db=db_name,
         embedder="hash",
         api_key=TEST_API_KEY,
+        netbox_webhook_secret=TEST_NETBOX_WEBHOOK_SECRET,
+        servicenow_webhook_secret=TEST_SERVICENOW_WEBHOOK_SECRET,
     )
     client: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(mongo_uri, tz_aware=True)
     db = client[db_name]
