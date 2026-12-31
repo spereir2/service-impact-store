@@ -24,8 +24,15 @@ from sis.ingestion.webhooks import compute_hmac_signature
 
 
 async def run_demo(base_url: str = "http://localhost:8000") -> None:
+    api_key = os.environ.get("SIS_API_KEY", "")
+    if not api_key:
+        raise SystemExit("SIS_API_KEY must be set to call protected API routes")
     nb_secret = os.environ.get("SIS_NETBOX_WEBHOOK_SECRET", "dev-netbox-secret")
-    async with httpx.AsyncClient(base_url=base_url, timeout=30.0) as client:
+    async with httpx.AsyncClient(
+        base_url=base_url,
+        timeout=30.0,
+        headers={"X-API-Key": api_key},
+    ) as client:
         # 0. Health check
         r = await client.get("/health")
         r.raise_for_status()

@@ -61,8 +61,8 @@ class Settings(BaseSettings):
     mongo_uri: str = "mongodb://localhost:27017/?directConnection=true"
     mongo_db: str = "service_impact_store"
 
-    # API auth
-    api_key: str = "dev-api-key"
+    # API auth — required by the FastAPI process; empty means unset (no built-in default)
+    api_key: str = ""
 
     # Reference external sources (read-only)
     netbox_url: str = "http://localhost:8001"

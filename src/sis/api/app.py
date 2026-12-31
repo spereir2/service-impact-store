@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -108,6 +109,10 @@ def create_app(
     embedder: Embedder | None = None,
 ) -> FastAPI:
     cfg = settings or get_settings()
+    if not cfg.api_key:
+        raise RuntimeError(
+            "SIS_API_KEY is required. Set a non-empty API key in the environment or settings."
+        )
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
@@ -142,7 +147,16 @@ def create_app(
         x_api_key: str | None = Header(default=None),
         ctx: AppContext = Depends(get_ctx),
     ) -> None:
-        if ctx.settings.api_key and x_api_key is not None and x_api_key != ctx.settings.api_key:
+        configured = ctx.settings.api_key
+        presented = x_api_key or ""
+        if (
+            not configured
+            or not presented
+            or not hmac.compare_digest(
+                presented.encode("utf-8"),
+                configured.encode("utf-8"),
+            )
+        ):
             raise HTTPException(status_code=401, detail="Invalid API key")
 
     @application.get("/health")

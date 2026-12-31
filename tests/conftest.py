@@ -18,6 +18,10 @@ from sis.config import Settings
 from sis.db import ensure_collections_and_indexes
 
 ATLAS_LOCAL_IMAGE = "mongodb/mongodb-atlas-local:8.0"
+TEST_API_KEY = "sis-test-api-key"
+
+# FastAPI's module-level app is created at import time and requires a configured key.
+os.environ.setdefault("SIS_API_KEY", TEST_API_KEY)
 
 
 def _wait_for_atlas_local(uri: str, timeout_s: float = 120.0) -> None:
@@ -89,6 +93,7 @@ async def mongo_env(mongo_uri: str) -> AsyncIterator[MongoEnv]:
         mongo_uri=mongo_uri,
         mongo_db=db_name,
         embedder="hash",
+        api_key=TEST_API_KEY,
     )
     client: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(mongo_uri, tz_aware=True)
     db = client[db_name]
