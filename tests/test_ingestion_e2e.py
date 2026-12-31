@@ -69,6 +69,7 @@ async def test_webhook_hmac_idempotency_and_debounce_burst(
     assert verify_hmac_signature(body, sig, settings.netbox_webhook_secret) is True
     assert verify_hmac_signature(body, f"sha256={sig}", settings.netbox_webhook_secret) is True
     assert verify_hmac_signature(body, "bad-sig", settings.netbox_webhook_secret) is False
+    assert verify_hmac_signature(body, sig, "") is False
 
     debouncer = WebhookDebouncer(db, runner, debounce_seconds=0.25)
 

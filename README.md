@@ -23,8 +23,10 @@ Prerequisites: Docker (with Compose v2) and [`uv`](https://docs.astral.sh/uv/) (
 git clone https://github.com/<your-user>/service-impact-store.git
 cd service-impact-store
 
-# The API requires SIS_API_KEY; there is no built-in default.
+# The API requires SIS_API_KEY and both webhook HMAC secrets; there are no built-in defaults.
 export SIS_API_KEY="$(openssl rand -hex 32)"
+export SIS_NETBOX_WEBHOOK_SECRET="$(openssl rand -hex 32)"
+export SIS_SERVICENOW_WEBHOOK_SECRET="$(openssl rand -hex 32)"
 
 # Start MongoDB Atlas Local, mock NetBox & ServiceNow servers, FastAPI API, and worker
 docker compose up -d --build --wait
@@ -44,6 +46,10 @@ Services exposed locally:
 ## Authentication
 
 Set a non-empty `SIS_API_KEY` before starting the API process (`uvicorn sis.api.app:app` or the Compose `api` service). Startup fails if the key is missing. Protected routes reject requests that omit `X-API-Key` or send a value that does not match the configured key (`401`). `/health`, `/metrics`, and HMAC-authenticated webhooks do not use this header. Copy `.env.example` to `.env` for local runs.
+
+## Webhook HMAC secrets
+
+Set non-empty `SIS_NETBOX_WEBHOOK_SECRET` and `SIS_SERVICENOW_WEBHOOK_SECRET` before starting the API process. Startup fails if either secret is missing. Both webhook routes are always served, so neither integration is optional. `POST /webhooks/netbox` and `POST /webhooks/servicenow` reject a missing, empty, or wrong `X-Hook-Signature` with `401`. Signatures are compared with a constant-time check against the configured secret. The worker and MCP processes do not serve these routes and do not require the webhook secrets.
 
 ## Key API Endpoints
 
