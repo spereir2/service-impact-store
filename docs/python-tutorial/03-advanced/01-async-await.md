@@ -34,7 +34,7 @@ def main() -> None:
 
 `asyncio.run` creates a loop, runs the coroutine until it finishes, and closes the loop. The demo script does the same:
 
-```220:222:scripts/demo_e2e.py
+```222:224:scripts/demo_e2e.py
 def main() -> None:
     base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000"
     asyncio.run(run_demo(base))

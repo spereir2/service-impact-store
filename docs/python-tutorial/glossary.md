@@ -24,7 +24,7 @@ Short definitions for terms that appear throughout this tutorial. Each entry poi
 
 **High-water mark.** The latest source timestamp successfully ingested, stored so the next poll can ask only for newer objects. See `IngestionRunner.get_high_water_mark` in `src/sis/ingestion/runner.py`.
 
-**HMAC.** A keyed hash used to prove a webhook body was signed with a shared secret. See `src/sis/ingestion/webhooks.py` and [03-advanced/08-hmac-webhooks-and-idempotency.md](03-advanced/08-hmac-webhooks-and-idempotency.md).
+**HMAC.** A keyed hash used to prove a webhook body was signed with a shared secret. The FastAPI process requires non-empty `SIS_NETBOX_WEBHOOK_SECRET` and `SIS_SERVICENOW_WEBHOOK_SECRET` at startup. Webhook routes compare `X-Hook-Signature` to that secret and return 401 when the signature is missing or wrong. See `src/sis/ingestion/webhooks.py` and [03-advanced/08-hmac-webhooks-and-idempotency.md](03-advanced/08-hmac-webhooks-and-idempotency.md).
 
 **Idempotency.** Doing the same operation twice has the same effect as doing it once. Webhook deliveries are keyed in `webhook_idempotency`. Assessment intake is keyed by `(engine_id, assessment_id)` plus `payload_hash`.
 

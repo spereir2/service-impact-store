@@ -4,7 +4,7 @@ This tour follows `POST /ingestion/poll` from the HTTP handler to a new Zone 1 i
 
 ## 1. HTTP entry
 
-`src/sis/api/app.py` — `trigger_poll` (lines 637–660).
+`src/sis/api/app.py` — `trigger_poll` (lines 647–670).
 
 The route requires a matching `X-API-Key`. Query parameter `use_hwm` defaults to true. The handler opens two `ReadOnlyHttpClient`s, wraps them in `NetBoxAdapter` and `ServiceNowAdapter`, and calls `ctx.runner.run_poll`.
 
@@ -64,7 +64,7 @@ If nothing changed, write an ingestion run at the current version. Otherwise ope
 
 The `meta.inventory` update is visible to the worker's change stream. `handle_meta_version_advance` recomputes active projections. That continuation is the subject of [03-advanced/03-change-streams-and-worker.md](../03-advanced/03-change-streams-and-worker.md).
 
-Webhook deliveries take a side door: HMAC verify, `WebhookDebouncer.enqueue`, then the same `ingest_source_objects` with `mode="webhook"`. See [03-advanced/08-hmac-webhooks-and-idempotency.md](../03-advanced/08-hmac-webhooks-and-idempotency.md).
+Webhook deliveries take a side door: HMAC verify against the configured webhook secret, `WebhookDebouncer.enqueue`, then the same `ingest_source_objects` with `mode="webhook"`. See [03-advanced/08-hmac-webhooks-and-idempotency.md](../03-advanced/08-hmac-webhooks-and-idempotency.md).
 
 ## Files touched, in order
 
@@ -81,6 +81,6 @@ Webhook deliveries take a side door: HMAC verify, `WebhookDebouncer.enqueue`, th
 
 ## Try this
 
-Set `SIS_API_KEY`, run the demo poll step, or read `scripts/demo_e2e.py` lines 41–45. Which response fields prove the version advanced and that sources were read-only?
+Set `SIS_API_KEY` and `SIS_NETBOX_WEBHOOK_SECRET`, run the demo poll step, or read `scripts/demo_e2e.py` lines 43–47. Which response fields prove the version advanced and that sources were read-only?
 
 Back to [walkthroughs](README.md).

@@ -10,7 +10,7 @@ def compute_hmac_signature(body: bytes, secret: str) -> str:
     return hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
 ```
 
-HMAC-SHA256 takes a secret key and a message and produces a hex digest. The demo script uses this function to sign payloads before POST.
+HMAC-SHA256 takes a secret key and a message and produces a hex digest. The demo script uses this function to sign payloads before POST. It reads `SIS_NETBOX_WEBHOOK_SECRET` from the environment and exits if that value is empty.
 
 ## Verifying in constant time
 
@@ -28,14 +28,28 @@ def verify_hmac_signature(body: bytes, signature: str | None, secret: str) -> bo
 - `removeprefix("sha256=")` accepts either raw hex or the common `sha256=` header form.
 - `hmac.compare_digest` compares in constant time, which avoids leaking information through timing.
 
+The FastAPI process requires non-empty `SIS_NETBOX_WEBHOOK_SECRET` and `SIS_SERVICENOW_WEBHOOK_SECRET` at startup. Both webhook routes are always served, so neither secret is optional. Worker and MCP processes do not serve these routes and do not need the secrets.
+
+```70:74:src/sis/config.py
+    # HMAC webhook secrets — required by the FastAPI process; empty means unset
+    netbox_webhook_secret: str = ""
+    servicenow_url: str = "http://localhost:8002"
+    servicenow_token: str = ""
+    servicenow_webhook_secret: str = ""
+```
+
+Both fields default to an empty string. There are no built-in values such as `dev-netbox-secret` or `dev-servicenow-secret`. A well-known default would let anyone who read the source, or guessed the published placeholder, compute a valid `X-Hook-Signature` and forge `POST /webhooks/netbox` or `POST /webhooks/servicenow` deliveries. The current settings refuse that shortcut: empty means unset, and `create_app` raises if either secret is missing.
+
 The API verifies **before** trusting JSON:
 
-```599:602:src/sis/api/app.py
+```609:612:src/sis/api/app.py
         body = await request.body()
         if not verify_hmac_signature(body, x_hook_signature, ctx.settings.netbox_webhook_secret):
             raise HTTPException(status_code=401, detail="Invalid NetBox webhook HMAC signature")
         payload = await request.json()
 ```
+
+HMAC must use the exact bytes. Parsing JSON first and re-encoding would be unsafe. After verification, `await request.json()` parses the payload. A missing, empty, or wrong signature returns 401. `tests/test_webhook_auth.py` covers those cases for both webhook routes.
 
 ## Idempotency keys
 

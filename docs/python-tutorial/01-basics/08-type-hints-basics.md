@@ -31,7 +31,7 @@ Since Python 3.9 you can write `list[str]` and `dict[str, int]` directly. This r
 ALL_COLLECTIONS: tuple[str, ...] = (
 ```
 
-```102:102:src/sis/config.py
+```103:103:src/sis/config.py
     correlation_keys: list[str] = Field(default_factory=lambda: ["serial", "hostname"])
 ```
 
@@ -56,7 +56,7 @@ A function that may fail to find a record returns `None`:
 
 Callers must handle both possibilities. The API does that with a 404:
 
-```192:194:src/sis/api/app.py
+```202:204:src/sis/api/app.py
         ent = await ctx.graph.get_entity(entity_id, at_version=at_version)
         if ent is None:
             raise HTTPException(status_code=404, detail=f"Entity not found: {entity_id}")
@@ -80,7 +80,7 @@ With this import, annotations are stored as strings and evaluated later. That av
 
 ## Why the tests annotate fixtures
 
-```88:88:tests/conftest.py
+```92:92:tests/conftest.py
 async def mongo_env(mongo_uri: str) -> AsyncIterator[MongoEnv]:
 ```
 

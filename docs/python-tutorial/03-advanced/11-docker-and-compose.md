@@ -53,7 +53,7 @@ Atlas Local provides a replica set and vector search (`mongot`). The health chec
 
 The API service shows the usual pattern of build, command, ports, environment, and dependencies:
 
-```29:47:docker-compose.yml
+```29:49:docker-compose.yml
   api:
     build: .
     command: ["uv", "run", "uvicorn", "sis.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
@@ -66,6 +66,8 @@ The API service shows the usual pattern of build, command, ports, environment, a
       - SIS_SERVICENOW_URL=http://servicenow-mock:8002
       - SIS_EMBEDDER=hash
       - SIS_API_KEY=${SIS_API_KEY:?SIS_API_KEY must be set}
+      - SIS_NETBOX_WEBHOOK_SECRET=${SIS_NETBOX_WEBHOOK_SECRET:?SIS_NETBOX_WEBHOOK_SECRET must be set}
+      - SIS_SERVICENOW_WEBHOOK_SECRET=${SIS_SERVICENOW_WEBHOOK_SECRET:?SIS_SERVICENOW_WEBHOOK_SECRET must be set}
     depends_on:
       mongodb:
         condition: service_healthy
@@ -75,11 +77,11 @@ The API service shows the usual pattern of build, command, ports, environment, a
         condition: service_started
 ```
 
-Inside the Compose network, hostnames are service names: `mongodb`, `netbox-mock`, `servicenow-mock`. `SIS_*` variables map onto `Settings` fields. `${SIS_API_KEY:?SIS_API_KEY must be set}` fails Compose itself if the host environment has no key. The worker and MCP services do not set `SIS_API_KEY`. `depends_on.condition: service_healthy` waits for MongoDB's health check before starting the API.
+Inside the Compose network, hostnames are service names: `mongodb`, `netbox-mock`, `servicenow-mock`. `SIS_*` variables map onto `Settings` fields. The `${VAR:?message}` form fails Compose itself if `SIS_API_KEY` or either webhook HMAC secret is missing. The worker and MCP services do not set those values. `depends_on.condition: service_healthy` waits for MongoDB's health check before starting the API.
 
 The worker uses the same image with a different command:
 
-```49:52:docker-compose.yml
+```51:54:docker-compose.yml
   worker:
     build: .
     command: ["uv", "run", "python", "-m", "sis.worker.main"]
@@ -88,7 +90,7 @@ The worker uses the same image with a different command:
 
 The MCP service runs the console script:
 
-```62:66:docker-compose.yml
+```64:68:docker-compose.yml
   mcp:
     build: .
     command: ["uv", "run", "sis-mcp", "--transport", "streamable-http", "--host", "0.0.0.0", "--port", "8003"]
@@ -100,12 +102,14 @@ The MCP service runs the console script:
 
 ```bash
 export SIS_API_KEY="$(openssl rand -hex 32)"
+export SIS_NETBOX_WEBHOOK_SECRET="$(openssl rand -hex 32)"
+export SIS_SERVICENOW_WEBHOOK_SECRET="$(openssl rand -hex 32)"
 docker compose up -d --build --wait
 uv sync
 uv run python scripts/demo_e2e.py http://localhost:8000
 ```
 
-Set `SIS_API_KEY` in the same shell before Compose and the demo. Compose interpolates that value into the API container, and `scripts/demo_e2e.py` reads it to send `X-API-Key`. `--wait` blocks until health checks pass. The demo talks to published ports on localhost, not to Compose DNS names.
+Set `SIS_API_KEY` and both webhook HMAC secrets in the same shell before Compose and the demo. Compose interpolates those values into the API container. `scripts/demo_e2e.py` reads `SIS_API_KEY` to send `X-API-Key`, and `SIS_NETBOX_WEBHOOK_SECRET` to sign the NetBox webhook. `--wait` blocks until health checks pass. The demo talks to published ports on localhost, not to Compose DNS names.
 
 Protected routes reject a missing or wrong key with 401. `/health` and `/metrics` do not use the header. A manual call looks like:
 

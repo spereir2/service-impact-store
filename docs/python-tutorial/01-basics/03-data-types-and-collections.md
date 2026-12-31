@@ -65,7 +65,7 @@ Indexing is zero-based: `objs[0]` is the first webhook object. Slicing appears i
 
 A dict maps keys to values. MongoDB documents arrive as dicts. Settings maps are dicts. Lookups use square brackets or `.get`:
 
-```107:111:src/sis/config.py
+```108:112:src/sis/config.py
     def map_source_type(self, source_type: str) -> tuple[str, str]:
         """Resolve a source object type or CI class to (level, kind)."""
         if source_type in self.ci_class_level_map:

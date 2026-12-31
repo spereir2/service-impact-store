@@ -12,7 +12,7 @@ If `obj_type` is `"dcim.device"`, `prefix` is `"nb"`, and `source_id` is `101`, 
 
 ## Format specifiers
 
-```135:135:scripts/demo_e2e.py
+```137:137:scripts/demo_e2e.py
             "timestamp": f"2026-06-01T10:00:{int(time.time()) % 60:02d}Z",
 ```
 
@@ -20,7 +20,7 @@ If `obj_type` is `"dcim.device"`, `prefix` is `"nb"`, and `source_id` is `101`, 
 
 Rounding uses a precision specifier:
 
-```215:215:src/sis/api/app.py
+```225:225:src/sis/api/app.py
                     "score": round(score, 4),
 ```
 
@@ -28,7 +28,7 @@ That particular line uses `round` rather than an f-string. When scores are rende
 
 ## Expressions, not only names
 
-```194:194:src/sis/api/app.py
+```204:204:src/sis/api/app.py
             raise HTTPException(status_code=404, detail=f"Entity not found: {entity_id}")
 ```
 

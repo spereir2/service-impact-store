@@ -56,7 +56,7 @@ Gauges with labels:
 
 ## Try this
 
-Set `SIS_API_KEY`, start Compose, then `curl -s http://localhost:8000/metrics`. Match each metric name in the output to a `Gauge(...)` call in `render_prometheus_metrics`. To read the JSON sibling, add the header: `curl -s -H "X-API-Key: $SIS_API_KEY" http://localhost:8000/freshness`.
+Set `SIS_API_KEY` and both webhook HMAC secrets, start Compose, then `curl -s http://localhost:8000/metrics`. Match each metric name in the output to a `Gauge(...)` call in `render_prometheus_metrics`. To read the JSON sibling, add the header: `curl -s -H "X-API-Key: $SIS_API_KEY" http://localhost:8000/freshness`.
 
 Hints: [../exercises.md](../exercises.md#03-advanced09-prometheus-metrics).
 

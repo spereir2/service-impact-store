@@ -105,7 +105,7 @@ BFS uses `while frontier:` — keep walking while there are nodes left to visit:
 
 ## Short-circuit `and` / `or`
 
-```151:160:src/sis/api/app.py
+```161:170:src/sis/api/app.py
         presented = x_api_key or ""
         if (
             not configured

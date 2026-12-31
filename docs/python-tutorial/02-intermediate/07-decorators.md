@@ -4,7 +4,7 @@ A decorator is a callable applied with `@` above a function or class. It receive
 
 ## Route decorators
 
-```162:164:src/sis/api/app.py
+```172:174:src/sis/api/app.py
     @application.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
@@ -14,7 +14,7 @@ A decorator is a callable applied with `@` above a function or class. It receive
 
 A longer form passes extra options:
 
-```224:228:src/sis/api/app.py
+```234:238:src/sis/api/app.py
     @application.post(
         "/sia/assessments",
         response_model=AssessmentResponse,
@@ -28,7 +28,7 @@ A longer form passes extra options:
 
 `Depends` is not written as `@Depends`. It is a default value that FastAPI interprets:
 
-```146:149:src/sis/api/app.py
+```156:159:src/sis/api/app.py
     def check_api_key(
         x_api_key: str | None = Header(default=None),
         ctx: AppContext = Depends(get_ctx),
@@ -67,7 +67,7 @@ This decorator rewrites the class. See [02-dataclasses.md](02-dataclasses.md).
 
 ## `@lru_cache`
 
-```114:116:src/sis/config.py
+```115:117:src/sis/config.py
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     """Return cached settings instance."""
@@ -90,7 +90,7 @@ The MCP server registers the coroutine as a tool named `agent_retrieve`. The fun
 
 ## pytest decorators
 
-```59:60:tests/conftest.py
+```63:64:tests/conftest.py
 @pytest.fixture(scope="session")
 def mongo_uri() -> Iterator[str]:
 ```

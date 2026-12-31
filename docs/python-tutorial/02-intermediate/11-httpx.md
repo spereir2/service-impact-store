@@ -86,7 +86,7 @@ The same pattern talks to mock NetBox and ServiceNow apps in `_seed`.
 
 ## The demo script
 
-```31:37:scripts/demo_e2e.py
+```33:39:scripts/demo_e2e.py
     async with httpx.AsyncClient(
         base_url=base_url,
         timeout=30.0,
@@ -96,9 +96,9 @@ The same pattern talks to mock NetBox and ServiceNow apps in `_seed`.
         r = await client.get("/health")
 ```
 
-The demo uses a real TCP client against Compose. It reads `SIS_API_KEY` from the environment, exits if that value is empty, and sends the key on every request as `X-API-Key`. `/health` itself does not require the header; later demo calls to protected routes do. Webhook posts send raw bytes so the HMAC matches the body the server reads:
+The demo uses a real TCP client against Compose. It reads `SIS_API_KEY` and `SIS_NETBOX_WEBHOOK_SECRET` from the environment, exits if either value is empty, and sends the API key on every request as `X-API-Key`. `/health` itself does not require the header; later demo calls to protected routes do. Webhook posts send raw bytes so the HMAC matches the body the server reads:
 
-```146:150:scripts/demo_e2e.py
+```148:152:scripts/demo_e2e.py
         wr = await client.post(
             "/webhooks/netbox",
             content=raw_body,
