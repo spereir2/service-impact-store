@@ -12,8 +12,9 @@ Every outbound HTTP request to configured source hosts passes through `ReadOnlyH
 ## Configuration (`SIS_*` Environment Variables)
 
 - `SIS_API_KEY` (required by the FastAPI process; no default). Protected routes expect the `X-API-Key` header.
-- `SIS_NETBOX_URL`, `SIS_NETBOX_TOKEN`, `SIS_NETBOX_WEBHOOK_SECRET`
-- `SIS_SERVICENOW_URL`, `SIS_SERVICENOW_TOKEN`, `SIS_SERVICENOW_WEBHOOK_SECRET`
+- `SIS_NETBOX_WEBHOOK_SECRET`, `SIS_SERVICENOW_WEBHOOK_SECRET` (required by the FastAPI process; no defaults). Webhook routes expect `X-Hook-Signature`.
+- `SIS_NETBOX_URL`, `SIS_NETBOX_TOKEN`
+- `SIS_SERVICENOW_URL`, `SIS_SERVICENOW_TOKEN`
 - `SIS_WEBHOOK_DEBOUNCE_SECONDS` (default `2.0`)
 - `SIS_CORRELATION_KEYS` (default `["serial", "hostname"]`)
 - `SIS_CI_CLASS_LEVEL_MAP` (JSON object overriding source-type / CI-class mapping)

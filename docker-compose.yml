@@ -38,6 +38,8 @@ services:
       - SIS_SERVICENOW_URL=http://servicenow-mock:8002
       - SIS_EMBEDDER=hash
       - SIS_API_KEY=${SIS_API_KEY:?SIS_API_KEY must be set}
+      - SIS_NETBOX_WEBHOOK_SECRET=${SIS_NETBOX_WEBHOOK_SECRET:?SIS_NETBOX_WEBHOOK_SECRET must be set}
+      - SIS_SERVICENOW_WEBHOOK_SECRET=${SIS_SERVICENOW_WEBHOOK_SECRET:?SIS_SERVICENOW_WEBHOOK_SECRET must be set}
     depends_on:
       mongodb:
         condition: service_healthy

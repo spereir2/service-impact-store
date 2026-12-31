@@ -20,11 +20,15 @@ def test_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
         "SIS_SEVERITY_WEIGHTS",
         "SIS_CI_CLASS_LEVEL_MAP",
         "SIS_API_KEY",
+        "SIS_NETBOX_WEBHOOK_SECRET",
+        "SIS_SERVICENOW_WEBHOOK_SECRET",
     ):
         monkeypatch.delenv(key, raising=False)
 
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
     assert settings.api_key == ""
+    assert settings.netbox_webhook_secret == ""
+    assert settings.servicenow_webhook_secret == ""
     assert settings.mongo_uri == "mongodb://localhost:27017/?directConnection=true"
     assert settings.mongo_db == "service_impact_store"
     assert settings.embedder == "voyage"
@@ -50,6 +54,8 @@ def test_settings_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_settings_env_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SIS_API_KEY", "override-api-key")
+    monkeypatch.setenv("SIS_NETBOX_WEBHOOK_SECRET", "override-netbox-secret")
+    monkeypatch.setenv("SIS_SERVICENOW_WEBHOOK_SECRET", "override-servicenow-secret")
     monkeypatch.setenv("SIS_MONGO_URI", "mongodb://mongo:27017/?replicaSet=rs0")
     monkeypatch.setenv("SIS_MONGO_DB", "sis_test")
     monkeypatch.setenv("SIS_NETBOX_URL", "http://netbox.example:8080")
@@ -71,6 +77,8 @@ def test_settings_env_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
 
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
     assert settings.api_key == "override-api-key"
+    assert settings.netbox_webhook_secret == "override-netbox-secret"
+    assert settings.servicenow_webhook_secret == "override-servicenow-secret"
     assert settings.mongo_uri == "mongodb://mongo:27017/?replicaSet=rs0"
     assert settings.mongo_db == "sis_test"
     assert settings.netbox_url == "http://netbox.example:8080"

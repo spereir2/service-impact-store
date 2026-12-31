@@ -67,10 +67,11 @@ class Settings(BaseSettings):
     # Reference external sources (read-only)
     netbox_url: str = "http://localhost:8001"
     netbox_token: str = ""
-    netbox_webhook_secret: str = "dev-netbox-secret"
+    # HMAC webhook secrets — required by the FastAPI process; empty means unset
+    netbox_webhook_secret: str = ""
     servicenow_url: str = "http://localhost:8002"
     servicenow_token: str = ""
-    servicenow_webhook_secret: str = "dev-servicenow-secret"
+    servicenow_webhook_secret: str = ""
 
     # Embeddings (design D10)
     embedder: Literal["voyage", "local", "hash"] = "voyage"

@@ -83,7 +83,7 @@ flowchart LR
 ### Key Connectors & Guarantees
 
 - **Read-Only Source Connector (`ReadOnlyHttpClient`):** Intercepts every outbound request to configured source hosts and raises `ReadOnlyViolationError` on any non-`GET` method (`POST`, `PUT`, `PATCH`, `DELETE`).
-- **Webhook Connector (`WebhookDebouncer`):** Validates HMAC-SHA256 signatures, enforces idempotency via the TTL-backed `webhook_idempotency` collection, and coalesces bursts into a single 2-second debounced micro-run.
+- **Webhook Connector (`WebhookDebouncer`):** Validates HMAC-SHA256 signatures against `SIS_NETBOX_WEBHOOK_SECRET` and `SIS_SERVICENOW_WEBHOOK_SECRET` with a constant-time check, enforces idempotency via the TTL-backed `webhook_idempotency` collection, and coalesces bursts into a single 2-second debounced micro-run. The FastAPI process requires both secrets at startup.
 - **Transactional Write Connector (`commit_run`):** Increments `meta.inventory.version`, archives prior entity snapshots into `entity_history`, stamps changed documents, and closes `ingestion_runs` inside one MongoDB multi-document transaction.
 - **Change-Stream Connector (`ChangeStreamWorker`):** Watches `meta`, `entities`, and `itsm_records` with resume tokens stored in `stream_offsets`, automatically recovering from invalidated tokens and strictly skipping `frozen` outages.
 - **Mandatory Freshness Boundary (`sis.freshness.assess`):** Every Zone 2 and Zone 3 API, RAG, and MCP response passes through uncached live version checks against `meta.inventory.version`.
